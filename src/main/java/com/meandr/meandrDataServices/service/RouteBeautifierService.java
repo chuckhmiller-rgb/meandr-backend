@@ -234,7 +234,7 @@ public class RouteBeautifierService {
                     .filter(r -> (r.legs[0].duration.inSeconds / 60.0) <= maxAcceptableMins)
                     .findFirst()
                     .orElseThrow(() -> new RuntimeException(String.format(
-                            "No routes available within your enhancement budget of %.0f mins.", maxAcceptableMins)));
+                    "No routes available within your enhancement budget of %.0f mins.", maxAcceptableMins)));
 
             long totalSeconds = Arrays.stream(selectedRoute.legs)
                     .mapToLong(l -> l.duration.inSeconds)
@@ -286,8 +286,8 @@ public class RouteBeautifierService {
 
             String[] waypointStrings = mutableWaypoints.stream()
                     .map(s -> s.getPlaceId() != null && !s.getPlaceId().isEmpty()
-                            ? "place_id:" + s.getPlaceId()
-                            : s.getLat() + "," + s.getLng())
+                    ? "place_id:" + s.getPlaceId()
+                    : s.getLat() + "," + s.getLng())
                     .toArray(String[]::new);
             request.waypoints(waypointStrings);
 
@@ -454,7 +454,7 @@ public class RouteBeautifierService {
         if (Math.abs(actualEnhancement - routeEnhancementThreshold) > 15) {
             warningMessage = String.format(
                     "Could not meet your enhancement target of %.0f%%. "
-                            + "Delivered %.1f%% enhancement (%.0f of %.0f mins budget used).",
+                    + "Delivered %.1f%% enhancement (%.0f of %.0f mins budget used).",
                     routeEnhancementThreshold, actualEnhancement,
                     totalDetourMins, enhancementBudgetMins);
             log.warn(warningMessage);
@@ -572,8 +572,8 @@ public class RouteBeautifierService {
 
             String[] waypointStrings = waypoints.stream()
                     .map(s -> s.getPlaceId() != null && !s.getPlaceId().isEmpty()
-                            ? "place_id:" + s.getPlaceId()
-                            : s.getLat() + "," + s.getLng())
+                    ? "place_id:" + s.getPlaceId()
+                    : s.getLat() + "," + s.getLng())
                     .toArray(String[]::new);
             request.waypoints(waypointStrings);
 
@@ -743,9 +743,9 @@ public class RouteBeautifierService {
             // Anchor debug phase label
             String anchorPhase = passName.contains("user") ? "P0"
                     : passName.contains("1.5") ? "P1.5"
-                            : passName.contains("1") ? "P1"
-                                    : passName.contains("2") ? "P2"
-                                            : "P3";
+                    : passName.contains("1") ? "P1"
+                    : passName.contains("2") ? "P2"
+                    : "P3";
 
             // Companion debug phase label
             String companionPhase = anchorPhase + "c";
@@ -770,8 +770,8 @@ public class RouteBeautifierService {
                         .filter(wp -> wp.getUserRatingsTotal() >= minReviews)
                         .filter(wp -> !selectedPlaceIds.contains(wp.getPlaceId()))
                         .filter(wp -> finalSelection.stream().noneMatch(selected -> selected.getName()
-                                .equalsIgnoreCase(wp.getName())
-                                && haversineKm(selected.getLat(), selected.getLng(), wp.getLat(), wp.getLng()) < 5.0))
+                        .equalsIgnoreCase(wp.getName())
+                        && haversineKm(selected.getLat(), selected.getLng(), wp.getLat(), wp.getLng()) < 5.0))
                         .filter(inSeg)
                         .filter(anchorFilter)
                         .max(Comparator.comparingDouble(ScenicSpot::getScore));
@@ -814,7 +814,7 @@ public class RouteBeautifierService {
                             .filter(wp -> wp.getUserRatingsTotal() >= 500)
                             .filter(wp -> !selectedPlaceIds.contains(wp.getPlaceId()))
                             .filter(wp -> haversineKm(anchor.getLat(), anchor.getLng(), wp.getLat(),
-                                    wp.getLng()) <= 10.0)
+                            wp.getLng()) <= 10.0)
                             .filter(tier)
                             .sorted(Comparator.comparingDouble(ScenicSpot::getScore).reversed())
                             .collect(Collectors.toList());
@@ -836,8 +836,8 @@ public class RouteBeautifierService {
                         // Skip if same name as anchor or another already-selected spot within 5km
                         boolean isDuplicate = finalSelection.stream()
                                 .anyMatch(selected -> selected.getName().equalsIgnoreCase(companion.getName())
-                                        && haversineKm(selected.getLat(), selected.getLng(), companion.getLat(),
-                                                companion.getLng()) < 5.0);
+                                && haversineKm(selected.getLat(), selected.getLng(), companion.getLat(),
+                                        companion.getLng()) < 5.0);
                         if (isDuplicate) {
                             log.info("  {}: seg={} companion '{}' skipped — duplicate name within 5km",
                                     passName, seg, companion.getName());
@@ -1132,8 +1132,8 @@ public class RouteBeautifierService {
                             // Filter 1: name must contain at least one include keyword
                             boolean nameMatch = includeKeywords.stream()
                                     .anyMatch(kw -> java.util.Arrays.stream(kw.toLowerCase().split("\\s+"))
-                                            .anyMatch(word -> word.length() > 2
-                                                    && spot.getName().toLowerCase().contains(word)));
+                                    .anyMatch(word -> word.length() > 2
+                                    && spot.getName().toLowerCase().contains(word)));
                             if (!nameMatch) {
                                 log.info("Pass 0: name filter rejected: {}", spot.getName());
                                 continue;
@@ -1160,9 +1160,7 @@ public class RouteBeautifierService {
                             }
 
                             seenPlaceIds.add(spot.getPlaceId());
-                            spot.setDistFromStart(
-                                    haversine(path.get(0).lat, path.get(0).lng, spot.getLat(), spot.getLng()));
-                            calculateDetour(spot, path);
+                            locateAlongPath(spot, path);
                             spot.setSearchSource("KW-USER");
                             if (DebugConfig.SHOW_SELECTION_DEBUG) {
                                 spot.setSelectionDebugCode("KW-USER");
@@ -1205,7 +1203,7 @@ public class RouteBeautifierService {
         }
 
         // ── Wide radius retry for sparse zones ───────────────────────────────
-        for (int multiplier : new int[] { 2, 3 }) {
+        for (int multiplier : new int[]{2, 3}) {
             odometer = 0;
             lastSearchOdometer = 0;
             for (int i = 0; i < path.size() - 1; i += samplingStep) {
@@ -1253,8 +1251,7 @@ public class RouteBeautifierService {
                     continue;
                 }
                 seenPlaceIds.add(spot.getPlaceId());
-                spot.setDistFromStart(totalDist);
-                calculateDetour(spot, path);
+                locateAlongPath(spot, path);
                 rawGoogleSpots.add(spot);
             }
         }
@@ -1413,7 +1410,6 @@ public class RouteBeautifierService {
                 continue;
             }
             seenPlaceIds.add(spot.getPlaceId());
-            spot.setDistFromStart(haversine(path.get(0).lat, path.get(0).lng, spot.getLat(), spot.getLng()));
 
             // Source bonus — prioritizes user-selected types over fill candidates
             double sourceBonus = 0;
@@ -1430,7 +1426,7 @@ public class RouteBeautifierService {
                 };
             }
 
-            calculateDetour(spot, path);
+            locateAlongPath(spot, path);
             rawGoogleSpots.add(spot);
             if (DebugConfig.SHOW_SELECTION_DEBUG) {
                 log.info("Qualified spot: {} at {},{} distFromStart={}km source={}",
@@ -1442,16 +1438,34 @@ public class RouteBeautifierService {
         return qualifiedCount;
     }
 
-    private void calculateDetour(ScenicSpot spot, List<LatLng> path) {
+    private void locateAlongPath(ScenicSpot spot, List<LatLng> path) {
+        if (path == null || path.isEmpty()) {
+            return;
+        }
+
         double minDistKm = Double.MAX_VALUE;
+        double alongKm = 0.0;            // running distance from the path start to the current point
+        double alongAtNearestKm = 0.0;   // running distance at the point closest to the spot
+
+        log.info("locateAlongPath: {} alongKm={} nearestKm={}", spot.getName(), alongAtNearestKm, minDistKm);
+
+        LatLng prev = null;
+
         for (LatLng point : path) {
+            if (prev != null) {
+                alongKm += haversineKm(prev.lat, prev.lng, point.lat, point.lng);
+            }
             double d = haversineKm(spot.getLat(), spot.getLng(), point.lat, point.lng);
             if (d < minDistKm) {
                 minDistKm = d;
+                alongAtNearestKm = alongKm;
             }
+            prev = point;
         }
-        int estimatedDetourMins = (int) ((minDistKm * 2.0 / 80.0) * 60.0);
-        spot.setDetour(estimatedDetourMins);
+
+        log.info("locateAlongPath:before spot.setDtour {} alongKm={} nearestKm={}", spot.getName(), alongAtNearestKm, minDistKm);
+        spot.setDetour((int) ((minDistKm * 2.0 / 80.0) * 60.0));
+        spot.setDistFromStart(alongAtNearestKm);
     }
 
     /**
@@ -1503,7 +1517,7 @@ public class RouteBeautifierService {
         double dLon = Math.toRadians(lon2 - lon1);
         double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
                 + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
-                        * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
         double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         return R * c;
     }
@@ -1514,7 +1528,7 @@ public class RouteBeautifierService {
         double dLon = Math.toRadians(lon2 - lon1);
         double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
                 + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
-                        * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
         return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
@@ -1531,11 +1545,11 @@ public class RouteBeautifierService {
         if (waypoints != null && !waypoints.isEmpty()) {
             String waypointStr = waypoints.stream()
                     .map(w -> (w.getName() + ", " + w.getAddress())
-                            .replace(" ", "+")
-                            .replace(",", "%2C")
-                            .replace("&", "%26")
-                            .replace("(", "%28")
-                            .replace(")", "%29"))
+                    .replace(" ", "+")
+                    .replace(",", "%2C")
+                    .replace("&", "%26")
+                    .replace("(", "%28")
+                    .replace(")", "%29"))
                     .collect(Collectors.joining("|"));
             url.append("&waypoints=").append(waypointStr);
         }

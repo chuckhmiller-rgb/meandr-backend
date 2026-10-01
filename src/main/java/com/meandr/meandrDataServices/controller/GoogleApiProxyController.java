@@ -72,6 +72,8 @@ public class GoogleApiProxyController {
 
     private static final String FIELD_MASK_FIELDS = MeandrConstants.FIELD_MASK_FIELDS;
 
+    private static final int MIN_REVIEWS_OPEN_SEARCH = 5;
+
     @Autowired
     private PlacesCacheService placesCacheService;
 
@@ -86,12 +88,17 @@ public class GoogleApiProxyController {
     private CacheManager cacheManager;
 
     public String cacheKey(double lat, double lng, double radius, List<String> entityTypes) {
+        return cacheKey(lat, lng, radius, entityTypes, null);
+    }
+
+    public String cacheKey(double lat, double lng, double radius, List<String> entityTypes, String keyword) {
         double gridLat = Math.round(lat / 0.05) * 0.05;
         double gridLng = Math.round(lng / 0.05) * 0.05;
         String types = (entityTypes == null || entityTypes.isEmpty())
                 ? "none"
                 : entityTypes.stream().sorted().collect(Collectors.joining(","));
-        return String.format("%.2f|%.2f|%.0f|%s", gridLat, gridLng, radius, types);
+        String kw = (keyword == null || keyword.isBlank()) ? "none" : keyword.trim().toLowerCase();
+        return String.format("%.2f|%.2f|%.0f|%s|%s", gridLat, gridLng, radius, types, kw);
     }
 
     @Operation(summary = "Geocode a place name or address to lat/lng coordinates")
@@ -179,17 +186,21 @@ public class GoogleApiProxyController {
 
     @Cacheable(
             value = "scenicSpots",
-            key = "#root.target.cacheKey(#lat, #lng, #radius, #entityTypes)"
+            key = "#root.target.cacheKey(#lat, #lng, #radius, #googleTypes, #keyword)"
     )
-    public List<ScenicSpot> searchTextScenic(double lat, double lng, int radius, String keyword, List<String> googleTypes) { // --- Tier 1: MySQL persistent cache ---
+    public List<ScenicSpot> searchTextScenic(double lat, double lng, int radius, String keyword, List<String> googleTypes) {
 
         // --- Tier 1: MySQL persistent cache ---
-        List<ScenicSpot> cached = placesCacheService.findNearby(lat, lng, radius, googleTypes);
-        if (!cached.isEmpty()) {
-            log.info("MySQL cache hit (keyword): {} spots near ({},{})", cached.size(), lat, lng);
-            return cached;
+        List<String> cachedIds = placesCacheService.findKeywordSearchCache(lat, lng, radius, keyword);
+        if (cachedIds != null) {
+            List<ScenicSpot> cached = placesCacheService.findByPlaceIds(cachedIds);
+            if (!cached.isEmpty()) {
+                log.info("Keyword search cache hit: {} spots for keyword={}", cached.size(), keyword);
+                return cached;
+            }
         }
         log.info("MySQL cache miss — calling Google Places searchText near ({},{}) keyword={}", lat, lng, keyword);
+
         Map<String, Object> requestBody = new HashMap<>();
         requestBody.put("textQuery", keyword);
         requestBody.put("maxResultCount", 20);
@@ -207,7 +218,7 @@ public class GoogleApiProxyController {
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("X-Goog-Api-Key", apiKey);
         headers.set("X-Goog-FieldMask", FIELD_MASK_FIELDS);
-                
+
         try {
             JsonNode response = restTemplate.postForObject(
                     "https://places.googleapis.com/v1/places:searchText",
@@ -229,6 +240,8 @@ public class GoogleApiProxyController {
             // --- Backfill MySQL cache ---
             if (!spots.isEmpty()) {
                 placesCacheService.saveAll(spots);
+                placesCacheService.saveKeywordSearchCache(lat, lng, radius, keyword,
+                        spots.stream().map(ScenicSpot::getPlaceId).collect(Collectors.toList()));
                 log.info("Backfilled {} keyword spots to MySQL cache", spots.size());
             }
             return spots;
@@ -320,13 +333,24 @@ public class GoogleApiProxyController {
             case "rv_park" ->
                 List.of("rv_park");
             case "ev_charging" ->
-                List.of("electric_vehicle_charging_station", "rest_stop");
+                List.of("electric_vehicle_charging_station");
             default ->
                 List.of("restaurant", "cafe", "bar", "bakery", "brewery", "winery",
                 "beer_garden", "farmers_market", "night_club", "meal_takeaway",
                 "gas_station", "lodging", "convenience_store", "rest_stop",
-                "electric_vehicle_charging_station", "campground", "rv_park");
+                "electric_vehicle_charging_station", "ev_charging", "campground", "rv_park");
         };
+
+        String cacheCategoryKey = "category:" + category;
+        List<String> cachedIds = placesCacheService.findKeywordSearchCache(lat, lng, radius, cacheCategoryKey);
+        if (cachedIds != null && !cachedIds.isEmpty()) {
+            List<ScenicSpot> cachedSpots = placesCacheService.findByPlaceIds(cachedIds);
+            if (!cachedSpots.isEmpty()) {
+                log.info("rest-stop cache hit: {} spots for {} near ({},{})", cachedSpots.size(), category, lat, lng);
+                return ResponseEntity.ok(cachedSpots.stream().map(this::scenicSpotToMap).collect(Collectors.toList()));
+            }
+        }
+        log.info("rest-stop cache miss for {} near ({},{})", category, lat, lng);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -381,7 +405,8 @@ public class GoogleApiProxyController {
                     String id = place.path("id").asText();
                     if (!seenIds.contains(id)) {
                         Map<String, Object> p = mapPlace(place, false);
-                        p.put("entityType", "ev_charging");
+                        if (p == null) continue;
+                        p.put("entityType", "electric_vehicle_charging_station");
                         results.add(p);
                         seenIds.add(id);
                     }
@@ -402,6 +427,7 @@ public class GoogleApiProxyController {
                 spot.setOpeningHoursJson((String) p.get("openingHoursJson"));
                 spot.setUtcOffsetMinutes((Integer) p.get("utcOffsetMinutes"));
                 spot.setGooglePhoto((String) p.get("googlePhoto"));
+                spot.setEvChargeOptions((String) p.get("evChargeOptions"));
                 spot.setNationalPhoneNumber((String) p.get("nationalPhoneNumber"));
                 spot.setInternationalPhoneNumber((String) p.get("internationalPhoneNumber"));
 
@@ -410,6 +436,8 @@ public class GoogleApiProxyController {
 
             if (!toCache.isEmpty()) {
                 placesCacheService.saveAll(toCache);
+                placesCacheService.saveKeywordSearchCache(lat, lng, radius, cacheCategoryKey,
+                        toCache.stream().map(ScenicSpot::getPlaceId).collect(Collectors.toList()));
             }
 
             return ResponseEntity.ok(results);
@@ -424,7 +452,7 @@ public class GoogleApiProxyController {
         double lat = ((Number) request.get("lat")).doubleValue();
         double lng = ((Number) request.get("lng")).doubleValue();
         int requestedRadius = request.containsKey("radius") ? ((Number) request.get("radius")).intValue() : 40000;
-        int radius = Math.max(requestedRadius, 40000);
+        int radius = Math.min(requestedRadius, 40000);
         List<String> entityPreferences = (List<String>) request.getOrDefault("entityPreferences", new ArrayList<>());
         List<String> includeKeywords = (List<String>) request.getOrDefault("includeKeywords", new ArrayList<>());
 
@@ -513,6 +541,48 @@ public class GoogleApiProxyController {
             log.error("Error calling nearby search: {}", e.getMessage());
             return ResponseEntity.status(500).body(null);
         }
+    }
+
+    @PostMapping("/open-search")
+    public ResponseEntity<Map<String, Object>> openSearch(@RequestBody Map<String, Object> request) {
+        double lat = ((Number) request.get("lat")).doubleValue();
+        double lng = ((Number) request.get("lng")).doubleValue();
+        int requestedRadius = ((Number) request.get("radius")).intValue();
+        int radius = Math.min(requestedRadius, 50000); // cap at 50km regardless of client input
+        List<String> includeKeywords = (List<String>) request.getOrDefault("includeKeywords", new ArrayList<>());
+        List<String> excludeKeywords = (List<String>) request.getOrDefault("excludeKeywords", new ArrayList<>());
+
+        log.info("Open search request: includeKeywords={}", includeKeywords);
+
+        List<Map<String, Object>> results = new ArrayList<>();
+        Set<String> seenIds = new HashSet<>();
+
+        for (String keyword : includeKeywords) {
+            List<ScenicSpot> spots = searchTextScenic(lat, lng, radius, keyword, null);
+            for (ScenicSpot spot : spots) {
+                if (seenIds.contains(spot.getPlaceId())) {
+                    continue;
+                }
+                if (distanceMeters(lat, lng, spot.getLat(), spot.getLng()) > radius) {
+                    continue;
+                }
+
+                boolean excluded = excludeKeywords.stream().anyMatch(ex
+                        -> spot.getName().toLowerCase().contains(ex.toLowerCase())
+                        || (spot.getEntityType() != null && spot.getEntityType().toLowerCase().contains(ex.toLowerCase()))
+                );
+                if (excluded) {
+                    continue;
+                }
+
+                seenIds.add(spot.getPlaceId());
+                results.add(scenicSpotToMap(spot));
+            }
+        }
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("results", results);
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/googlePhoto")
@@ -679,31 +749,7 @@ public class GoogleApiProxyController {
         p.put("nationalPhoneNumber", spot.getNationalPhoneNumber());
         p.put("internationalPhoneNumber", spot.getInternationalPhoneNumber());
 
-        JsonNode evCharge = place.path("evChargeOptions");
-        if (!evCharge.isMissingNode()) {
-            p.put("evChargeOptions", evCharge.toString());
-
-            List<Map<String, Object>> connectorDetails = new ArrayList<>();
-            for (JsonNode conn : evCharge.path("connectorAggregation")) {
-                Map<String, Object> c = new HashMap<>();
-                c.put("type", formatConnectorType(conn.path("type").asText("")));
-                c.put("maxChargeRateKw", conn.path("maxChargeRateKw").asDouble(0));
-                c.put("count", conn.path("count").asInt(0));
-
-                if (conn.has("availableCount")) {
-                    c.put("availableCount", conn.path("availableCount").asInt());
-                }
-                connectorDetails.add(c);
-            }
-            p.put("connectorDetails", connectorDetails);
-            p.put("connectorCount", evCharge.path("connectorCount").asInt(0));
-
-        } else {
-            p.put("evChargeOptions", null);
-            p.put("connectorDetails", List.of());
-            p.put("connectorCount", 0);
-
-        }
+        putEvChargeFields(p, place.path("evChargeOptions"));
 
         JsonNode photos = place.path("photos");
         log.debug("Raw photos node for {}: {}", place.path("displayName").path("text").asText(), photos.toString());
@@ -714,6 +760,29 @@ public class GoogleApiProxyController {
         }
 
         return p;
+    }
+
+    private void putEvChargeFields(Map<String, Object> p, JsonNode evCharge) {
+        if (evCharge != null && !evCharge.isMissingNode() && !evCharge.isNull()) {
+            p.put("evChargeOptions", evCharge.toString());
+            List<Map<String, Object>> connectorDetails = new ArrayList<>();
+            for (JsonNode conn : evCharge.path("connectorAggregation")) {
+                Map<String, Object> c = new HashMap<>();
+                c.put("type", formatConnectorType(conn.path("type").asText("")));
+                c.put("maxChargeRateKw", conn.path("maxChargeRateKw").asDouble(0));
+                c.put("count", conn.path("count").asInt(0));
+                if (conn.has("availableCount")) {
+                    c.put("availableCount", conn.path("availableCount").asInt());
+                }
+                connectorDetails.add(c);
+            }
+            p.put("connectorDetails", connectorDetails);
+            p.put("connectorCount", evCharge.path("connectorCount").asInt(0));
+        } else {
+            p.put("evChargeOptions", null);
+            p.put("connectorDetails", List.of());
+            p.put("connectorCount", 0);
+        }
     }
 
     private String formatConnectorType(String raw) {
@@ -735,6 +804,33 @@ public class GoogleApiProxyController {
             default ->
                 raw.replace("EV_CONNECTOR_TYPE_", "").replace("_", " ");
         };
+    }
+
+    private Map<String, Object> scenicSpotToMap(ScenicSpot spot) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("placeId", spot.getPlaceId());
+        p.put("name", spot.getName());
+        p.put("address", spot.getAddress());
+        p.put("lat", spot.getLat());
+        p.put("lng", spot.getLng());
+        p.put("rating", spot.getRating());
+        p.put("userRatingsTotal", spot.getUserRatingsTotal());
+        p.put("openingHoursJson", spot.getOpeningHoursJson());
+        p.put("entityType", spot.getEntityType());
+        p.put("utcOffsetMinutes", spot.getUtcOffsetMinutes());
+        p.put("nationalPhoneNumber", spot.getNationalPhoneNumber());
+        p.put("internationalPhoneNumber", spot.getInternationalPhoneNumber());
+        p.put("googlePhoto", spot.getGooglePhoto());
+        JsonNode evCharge = null;
+        if (spot.getEvChargeOptions() != null) {
+            try {
+                evCharge = new ObjectMapper().readTree(spot.getEvChargeOptions());
+            } catch (Exception e) {
+                log.warn("Could not parse evChargeOptions for {}: {}", spot.getName(), e.getMessage());
+            }
+        }
+        putEvChargeFields(p, evCharge);
+        return p;
     }
 
     private ScenicSpot mapToScenicSpot(JsonNode node, boolean applyExclusions) {
@@ -801,6 +897,11 @@ public class GoogleApiProxyController {
             spot.setGooglePhoto(photos.get(0).path("name").asText(null));
         }
 
+        JsonNode evCharge = node.path("evChargeOptions");
+        if (!evCharge.isMissingNode() && !evCharge.isNull()) {
+            spot.setEvChargeOptions(evCharge.toString());
+        }
+
         spot.setScore(0.0);
         spot.setDetour(0);
         spot.setDistFromStart(0.0);
@@ -808,5 +909,15 @@ public class GoogleApiProxyController {
         log.info("Mapped: {}, Rating: {}, Reviews: {}, EntityType: {}",
                 name, rating, userRatingsTotal, spot.getEntityType());
         return spot;
+    }
+
+    private static double distanceMeters(double lat1, double lng1, double lat2, double lng2) {
+        final double R = 6371000.0;
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLng = Math.toRadians(lng2 - lng1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 }

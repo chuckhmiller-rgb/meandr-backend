@@ -42,6 +42,7 @@ public class WaypointScoringService {
 
     /** Maximum detour minutes before score floors at 0. */
     private static final double MAX_DETOUR_MINUTES = 60.0;
+    private static final double QUALITY_REFERENCE_RAW = 5.0 * Math.log10(10_000 + 1);
 
     // ── OSM Proxy Score Weights ───────────────────────────────────────────────
 
@@ -112,7 +113,7 @@ public class WaypointScoringService {
 
         List<ScoredWaypoint> result = new ArrayList<>();
         for (GooglePlaceCandidate c : candidates) {
-            double quality  = (rawGoogleQuality(c) / Math.max(maxRaw, 0.001)) * 70.0;
+            double quality = Math.min(1.0, rawGoogleQuality(c) / QUALITY_REFERENCE_RAW) * 70.0;
             double prefBonus = prefBonus(c.getEntityType(), prefWeights, 20.0);
             double penalty  = detourPenalty(c.getDetourMinutes());
             double sourceBonus = switch (c.getSearchSource() != null ? c.getSearchSource() : "") {
@@ -121,7 +122,7 @@ public class WaypointScoringService {
                 case "NB-DEST" -> 20.0;
                 default -> 0.0;
             };
-            double score    = Math.min(200, quality + prefBonus + sourceBonus - penalty);
+            double score = quality + prefBonus + sourceBonus - penalty;
             
             log.debug("Google place: " + c.getName() + " overall meandr score: " + score + " quality = " + quality + " prefBonus = " + prefBonus + " sourceBonus = " + sourceBonus + " penalty = " + penalty);
 

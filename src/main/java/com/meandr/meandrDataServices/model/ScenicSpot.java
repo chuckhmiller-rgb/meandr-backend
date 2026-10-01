@@ -30,6 +30,7 @@ public class ScenicSpot {
     private String openingHoursJson;
     private Integer utcOffsetMinutes;
     public String googlePhoto;
+    private String evChargeOptions; // raw JSON string, like openingHoursJson
     public String nationalPhoneNumber;
     public String internationalPhoneNumber;
     private int segmentIndex;
