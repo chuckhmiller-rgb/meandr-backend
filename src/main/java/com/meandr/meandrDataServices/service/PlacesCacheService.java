@@ -227,4 +227,8 @@ public class PlacesCacheService {
         String sql = "UPDATE places_cache SET photo_bytes = ?, photo_bytes_height_px = ? WHERE place_id = ?";
         jdbcTemplate.update(sql, photoBytes, maxHeightPx, placeId);
     }
+    
+    public void updateGooglePhoto(String placeId, String photoName) {
+        jdbcTemplate.update("UPDATE places_cache SET google_photo = ? WHERE place_id = ?", photoName, placeId);
+    }
 }

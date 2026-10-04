@@ -1,4 +1,4 @@
-2026-10-01T02:00:00.382-04:00 ERROR 3503 --- [scheduling-1] o.s.s.s.TaskUtils$LoggingErrorHandler    : Unexpected error occurred in scheduled task
+2026-10-04T02:00:00.202-04:00 ERROR 59793 --- [scheduling-1] o.s.s.s.TaskUtils$LoggingErrorHandler    : Unexpected error occurred in scheduled task
 
 org.springframework.dao.InvalidDataAccessApiUsageException: Executing an update/delete query
 	at org.springframework.orm.jpa.EntityManagerFactoryUtils.convertJpaAccessExceptionIfPossible(EntityManagerFactoryUtils.java:400) ~[spring-orm-6.2.15.jar:6.2.15]
@@ -52,296 +52,514 @@ Caused by: jakarta.persistence.TransactionRequiredException: Executing an update
 	at org.springframework.dao.support.PersistenceExceptionTranslationInterceptor.invoke(PersistenceExceptionTranslationInterceptor.java:138) ~[spring-tx-6.2.15.jar:6.2.15]
 	... 21 common frames omitted
 
-2026-10-01T08:18:51.131-04:00  INFO 3503 --- [http-nio-8080-exec-8] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
-2026-10-01T08:18:51.131-04:00  INFO 3503 --- [http-nio-8080-exec-1] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJZ4rYKC1P9YgR8rX6zyWJx50
-2026-10-01T08:18:51.133-04:00  INFO 3503 --- [http-nio-8080-exec-10] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
-2026-10-01T08:19:30.812-04:00  INFO 3503 --- [http-nio-8080-exec-5] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJVR6Awj2z2IcRBMqKMCBEfMk
-2026-10-01T08:19:30.812-04:00  INFO 3503 --- [http-nio-8080-exec-6] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJVR6Awj2z2IcRBMqKMCBEfMk
-2026-10-01T08:19:34.492-04:00  INFO 3503 --- [http-nio-8080-exec-8] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJDZByzLS12IcR6-B_p6JW7ho
-2026-10-01T08:19:34.492-04:00  INFO 3503 --- [http-nio-8080-exec-1] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJ-zqWCoBU34cRX_J912enfVs
-2026-10-01T08:19:34.493-04:00  INFO 3503 --- [http-nio-8080-exec-7] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJ3cglPXFE34cR7y1BKDRM_QA
-2026-10-01T08:19:34.496-04:00  INFO 3503 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJGSF7Nx6z2IcR3mfjee9hDZU
-2026-10-01T08:19:34.496-04:00  INFO 3503 --- [http-nio-8080-exec-2] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqaQsqkSz2IcRG626wfd2Lw4
-2026-10-01T08:19:39.738-04:00  INFO 3503 --- [http-nio-8080-exec-9] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJkTV-vMlF34cRR9DsymU0nwQ
-2026-10-01T08:19:41.522-04:00  INFO 3503 --- [http-nio-8080-exec-4] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJTY8SWIpc34cR_pyRNIezvFk
-2026-10-01T08:19:52.514-04:00  INFO 3503 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJhXbB3udnYYgRYx0Xa6z9o8Q
-2026-10-01T08:19:52.515-04:00  INFO 3503 --- [http-nio-8080-exec-2] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJH5aMReTAeYgRp1HLt9Skeso
-2026-10-01T08:19:54.858-04:00  INFO 3503 --- [http-nio-8080-exec-5] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJ50eRl1ymd4gR62HElCnLO8c
-2026-10-01T08:19:55.995-04:00  INFO 3503 --- [http-nio-8080-exec-10] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJ8yjI7H4E9YgRyacfAZqyAUQ
-2026-10-01T08:19:57.859-04:00  INFO 3503 --- [http-nio-8080-exec-1] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJEy-xjCcBYYgRozj0I8JGDK4
-2026-10-01T08:19:58.965-04:00  INFO 3503 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJW_ztlq-Ed4gRIiYHcNlOoPM
-2026-10-01T08:19:59.070-04:00  INFO 3503 --- [http-nio-8080-exec-6] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJebXmjB8N6YcRri2OaUXiziQ
-2026-10-01T08:19:59.137-04:00  INFO 3503 --- [http-nio-8080-exec-5] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJQTC3DsEG9YgRoHJUUKVsK94
-2026-10-01T08:20:00.208-04:00  INFO 3503 --- [http-nio-8080-exec-10] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJV1BRyvUD9YgREE_OCsyMEBw
-2026-10-01T08:20:01.645-04:00  INFO 3503 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJiS94rrJ_ZIgRS2JlVDW3z6Q
-2026-10-01T08:20:04.916-04:00  INFO 3503 --- [http-nio-8080-exec-9] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
-2026-10-01T08:20:04.918-04:00  INFO 3503 --- [http-nio-8080-exec-5] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
-2026-10-01T08:20:06.871-04:00  INFO 3503 --- [http-nio-8080-exec-10] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJZ4rYKC1P9YgR8rX6zyWJx50
-2026-10-01T08:20:08.154-04:00  INFO 3503 --- [http-nio-8080-exec-1] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJV3kbImJeYIgRjPQT6dNr4gY
-2026-10-01T08:20:08.295-04:00  INFO 3503 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJS5pp2Y5cYIgR937THLrDtSs
-2026-10-01T08:20:10.775-04:00  INFO 3503 --- [http-nio-8080-exec-5] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJxxvj-Wf4Y4gRJtFtPQnhwtg
-2026-10-01T08:20:14.627-04:00  INFO 3503 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJbVhDFs28e4gRW34V6YMgupc
-2026-10-01T08:23:37.565-04:00  INFO 3503 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFeeelUfTd4gRow6cOCM-0lU
-2026-10-01T08:23:37.566-04:00  INFO 3503 --- [http-nio-8080-exec-6] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFeeelUfTd4gRow6cOCM-0lU
-2026-10-01T08:23:37.689-04:00  INFO 3503 --- [http-nio-8080-exec-5] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJw4tUW4sY34cR1JWcPwgVXR8
-2026-10-01T08:23:37.689-04:00  INFO 3503 --- [http-nio-8080-exec-4] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJw4tUW4sY34cR1JWcPwgVXR8
-2026-10-01T08:24:33.290-04:00  INFO 3503 --- [http-nio-8080-exec-4] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
-2026-10-01T08:24:33.290-04:00  INFO 3503 --- [http-nio-8080-exec-9] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
-2026-10-01T08:24:33.291-04:00  INFO 3503 --- [http-nio-8080-exec-5] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJZ4rYKC1P9YgR8rX6zyWJx50
-2026-10-01T08:31:43.517-04:00  INFO 3503 --- [http-nio-8080-exec-10] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
-2026-10-01T08:31:43.520-04:00  INFO 3503 --- [http-nio-8080-exec-8] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJZ4rYKC1P9YgR8rX6zyWJx50
-2026-10-01T08:31:43.522-04:00  INFO 3503 --- [http-nio-8080-exec-4] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
-2026-10-01T08:32:03.385-04:00  INFO 3503 --- [http-nio-8080-exec-9] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
-2026-10-01T08:32:03.385-04:00  INFO 3503 --- [http-nio-8080-exec-2] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJZ4rYKC1P9YgR8rX6zyWJx50
-2026-10-01T08:32:03.386-04:00  INFO 3503 --- [http-nio-8080-exec-5] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
-2026-10-01T08:33:35.641-04:00  INFO 3503 --- [http-nio-8080-exec-8] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJE6vpCdsR6YcRzL-kVrvuY9o
-2026-10-01T08:33:35.641-04:00  INFO 3503 --- [http-nio-8080-exec-10] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJE6vpCdsR6YcRzL-kVrvuY9o
-2026-10-01T08:33:36.520-04:00  INFO 3503 --- [http-nio-8080-exec-7] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJE6vpCdsR6YcRzL-kVrvuY9o
-2026-10-01T08:33:36.520-04:00  INFO 3503 --- [http-nio-8080-exec-9] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJE6vpCdsR6YcRzL-kVrvuY9o
-2026-10-01T08:37:24.728-04:00  INFO 3503 --- [http-nio-8080-exec-10] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
-2026-10-01T08:37:24.729-04:00  INFO 3503 --- [http-nio-8080-exec-1] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
-2026-10-01T08:37:24.730-04:00  INFO 3503 --- [http-nio-8080-exec-5] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJZ4rYKC1P9YgR8rX6zyWJx50
-2026-10-01T08:37:49.266-04:00 ERROR 3503 --- [http-nio-8080-exec-1] c.m.m.exception.GlobalExceptionHandler   : An unexpected error occurred
-
-org.springframework.web.client.HttpClientErrorException$BadRequest: 400 Bad Request on GET request for "https://places.googleapis.com/v1/places/ChIJZ4rYKC1P9YgR8rX6zyWJx50/photos/AVoNoXRi8u2qc_V1gCCoJb4ltI6Rs0RdU6cJGcGk4kxQ4PP7frJxUS1DABD51zO3WAhnpVmjbRCSiRzsbPNvHGP66-LZqU5KzbqgI1_Onn7voatZlbrMd-u9EOSne2_bqkrNu9q4OI-Uu1fnVBrLf_PNKTeVYWnZhgn9_kw3j0-POHjY_75vzZYXbgp8JQn-XWh43XN95rWfmEt03U7OsSVaU70ezr55X1g3mIuH8SwBvJEYwU041_IeHeUrC8hRqejN8bub5sMoxWmRdOmmkLE1l9U5RTavfZlpJwnOhcAwnsb6jUsl8c6--mVtWxZvZVSBdVLqCnGWPouMetx9Ap0kNhEQPqMbNgV_g-e2k1WGz7oI1xV3TpdcRmADLR6O2Ysf7j5E-R_U1ja4wQ_NzXu_WgLaIb5HolvLRC-q1vy2DOLitQ/media": "{<EOL>  "error": {<EOL>    "code": 400,<EOL>    "message": "The photo resource in the request is invalid. Please retrieve it from Places API endpoints.",<EOL>    "status": "INVALID_ARGUMENT"<EOL>  }<EOL>}<EOL>"
-	at org.springframework.web.client.HttpClientErrorException.create(HttpClientErrorException.java:103) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.client.DefaultResponseErrorHandler.handleError(DefaultResponseErrorHandler.java:186) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.client.DefaultResponseErrorHandler.handleError(DefaultResponseErrorHandler.java:147) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.client.RestTemplate.handleResponse(RestTemplate.java:953) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.client.RestTemplate.doExecute(RestTemplate.java:902) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.client.RestTemplate.execute(RestTemplate.java:801) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.client.RestTemplate.getForEntity(RestTemplate.java:442) ~[spring-web-6.2.15.jar:6.2.15]
-	at com.meandr.meandrDataServices.controller.GoogleApiProxyController.googlePhoto(GoogleApiProxyController.java:603) ~[classes/:na]
-	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104) ~[na:na]
-	at java.base/java.lang.reflect.Method.invoke(Method.java:565) ~[na:na]
-	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:360) ~[spring-aop-6.2.15.jar:6.2.15]
-	at org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(CglibAopProxy.java:724) ~[spring-aop-6.2.15.jar:6.2.15]
-	at com.meandr.meandrDataServices.controller.GoogleApiProxyController$$SpringCGLIB$$0.googlePhoto(<generated>) ~[classes/:na]
-	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104) ~[na:na]
-	at java.base/java.lang.reflect.Method.invoke(Method.java:565) ~[na:na]
-	at org.springframework.web.method.support.InvocableHandlerMethod.doInvoke(InvocableHandlerMethod.java:258) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest(InvocableHandlerMethod.java:191) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethod.invokeAndHandle(ServletInvocableHandlerMethod.java:118) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.invokeHandlerMethod(RequestMappingHandlerAdapter.java:991) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.handleInternal(RequestMappingHandlerAdapter.java:896) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.mvc.method.AbstractHandlerMethodAdapter.handle(AbstractHandlerMethodAdapter.java:87) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:1089) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:979) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1014) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.FrameworkServlet.doGet(FrameworkServlet.java:903) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:564) ~[tomcat-embed-core-10.1.50.jar:6.0]
-	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:658) ~[tomcat-embed-core-10.1.50.jar:6.0]
-	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:193) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:138) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.tomcat.websocket.server.WsFilter.doFilter(WsFilter.java:51) ~[tomcat-embed-websocket-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:162) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:138) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:110) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:162) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:138) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.springframework.web.servlet.resource.ResourceUrlEncodingFilter.doFilter(ResourceUrlEncodingFilter.java:66) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:162) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:138) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:108) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.security.web.FilterChainProxy.lambda$doFilterInternal$3(FilterChainProxy.java:231) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:365) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.access.intercept.AuthorizationFilter.doFilter(AuthorizationFilter.java:101) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:126) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:120) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.session.SessionManagementFilter.doFilter(SessionManagementFilter.java:131) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.session.SessionManagementFilter.doFilter(SessionManagementFilter.java:85) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.authentication.AnonymousAuthenticationFilter.doFilter(AnonymousAuthenticationFilter.java:100) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter.doFilter(SecurityContextHolderAwareRequestFilter.java:179) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.savedrequest.RequestCacheAwareFilter.doFilter(RequestCacheAwareFilter.java:63) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at com.meandr.meandrDataServices.security.JwtFilter.doFilterInternal(JwtFilter.java:54) ~[classes/:na]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.authentication.logout.LogoutFilter.doFilter(LogoutFilter.java:107) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.authentication.logout.LogoutFilter.doFilter(LogoutFilter.java:93) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.web.filter.CorsFilter.doFilterInternal(CorsFilter.java:91) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.header.HeaderWriterFilter.doHeadersAfter(HeaderWriterFilter.java:90) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.header.HeaderWriterFilter.doFilterInternal(HeaderWriterFilter.java:75) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.context.SecurityContextHolderFilter.doFilter(SecurityContextHolderFilter.java:82) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.context.SecurityContextHolderFilter.doFilter(SecurityContextHolderFilter.java:69) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter.doFilterInternal(WebAsyncManagerIntegrationFilter.java:62) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.session.DisableEncodeUrlFilter.doFilterInternal(DisableEncodeUrlFilter.java:42) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy.doFilterInternal(FilterChainProxy.java:233) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy.doFilter(FilterChainProxy.java:191) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:113) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.handler.HandlerMappingIntrospector.lambda$createCacheFilter$4(HandlerMappingIntrospector.java:267) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:113) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.filter.CompositeFilter.doFilter(CompositeFilter.java:74) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.security.config.annotation.web.configuration.WebMvcSecurityConfiguration$CompositeFilterChainProxy.doFilter(WebMvcSecurityConfiguration.java:238) ~[spring-security-config-6.4.13.jar:6.4.13]
-	at org.springframework.web.filter.DelegatingFilterProxy.invokeDelegate(DelegatingFilterProxy.java:362) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.filter.DelegatingFilterProxy.doFilter(DelegatingFilterProxy.java:278) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:162) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:138) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.springframework.web.filter.RequestContextFilter.doFilterInternal(RequestContextFilter.java:100) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:162) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:138) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.springframework.web.filter.FormContentFilter.doFilterInternal(FormContentFilter.java:93) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:162) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:138) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(CharacterEncodingFilter.java:201) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:162) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:138) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.StandardWrapperValve.invoke(StandardWrapperValve.java:165) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.StandardContextValve.invoke(StandardContextValve.java:88) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.authenticator.AuthenticatorBase.invoke(AuthenticatorBase.java:482) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.StandardHostValve.invoke(StandardHostValve.java:113) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:83) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.StandardEngineValve.invoke(StandardEngineValve.java:72) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.connector.CoyoteAdapter.service(CoyoteAdapter.java:342) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.coyote.http11.Http11Processor.service(Http11Processor.java:399) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.coyote.AbstractProcessorLight.process(AbstractProcessorLight.java:63) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.coyote.AbstractProtocol$ConnectionHandler.process(AbstractProtocol.java:903) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun(NioEndpoint.java:1774) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.tomcat.util.net.SocketProcessorBase.run(SocketProcessorBase.java:52) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:973) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:491) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:63) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at java.base/java.lang.Thread.run(Thread.java:1474) ~[na:na]
-
-2026-10-01T08:37:49.266-04:00 ERROR 3503 --- [http-nio-8080-exec-3] c.m.m.exception.GlobalExceptionHandler   : An unexpected error occurred
-
-org.springframework.web.client.HttpClientErrorException$BadRequest: 400 Bad Request on GET request for "https://places.googleapis.com/v1/places/ChIJZ4rYKC1P9YgR8rX6zyWJx50/photos/AVoNoXRi8u2qc_V1gCCoJb4ltI6Rs0RdU6cJGcGk4kxQ4PP7frJxUS1DABD51zO3WAhnpVmjbRCSiRzsbPNvHGP66-LZqU5KzbqgI1_Onn7voatZlbrMd-u9EOSne2_bqkrNu9q4OI-Uu1fnVBrLf_PNKTeVYWnZhgn9_kw3j0-POHjY_75vzZYXbgp8JQn-XWh43XN95rWfmEt03U7OsSVaU70ezr55X1g3mIuH8SwBvJEYwU041_IeHeUrC8hRqejN8bub5sMoxWmRdOmmkLE1l9U5RTavfZlpJwnOhcAwnsb6jUsl8c6--mVtWxZvZVSBdVLqCnGWPouMetx9Ap0kNhEQPqMbNgV_g-e2k1WGz7oI1xV3TpdcRmADLR6O2Ysf7j5E-R_U1ja4wQ_NzXu_WgLaIb5HolvLRC-q1vy2DOLitQ/media": "{<EOL>  "error": {<EOL>    "code": 400,<EOL>    "message": "The photo resource in the request is invalid. Please retrieve it from Places API endpoints.",<EOL>    "status": "INVALID_ARGUMENT"<EOL>  }<EOL>}<EOL>"
-	at org.springframework.web.client.HttpClientErrorException.create(HttpClientErrorException.java:103) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.client.DefaultResponseErrorHandler.handleError(DefaultResponseErrorHandler.java:186) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.client.DefaultResponseErrorHandler.handleError(DefaultResponseErrorHandler.java:147) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.client.RestTemplate.handleResponse(RestTemplate.java:953) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.client.RestTemplate.doExecute(RestTemplate.java:902) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.client.RestTemplate.execute(RestTemplate.java:801) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.client.RestTemplate.getForEntity(RestTemplate.java:442) ~[spring-web-6.2.15.jar:6.2.15]
-	at com.meandr.meandrDataServices.controller.GoogleApiProxyController.googlePhoto(GoogleApiProxyController.java:603) ~[classes/:na]
-	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104) ~[na:na]
-	at java.base/java.lang.reflect.Method.invoke(Method.java:565) ~[na:na]
-	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:360) ~[spring-aop-6.2.15.jar:6.2.15]
-	at org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(CglibAopProxy.java:724) ~[spring-aop-6.2.15.jar:6.2.15]
-	at com.meandr.meandrDataServices.controller.GoogleApiProxyController$$SpringCGLIB$$0.googlePhoto(<generated>) ~[classes/:na]
-	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104) ~[na:na]
-	at java.base/java.lang.reflect.Method.invoke(Method.java:565) ~[na:na]
-	at org.springframework.web.method.support.InvocableHandlerMethod.doInvoke(InvocableHandlerMethod.java:258) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest(InvocableHandlerMethod.java:191) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethod.invokeAndHandle(ServletInvocableHandlerMethod.java:118) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.invokeHandlerMethod(RequestMappingHandlerAdapter.java:991) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.handleInternal(RequestMappingHandlerAdapter.java:896) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.mvc.method.AbstractHandlerMethodAdapter.handle(AbstractHandlerMethodAdapter.java:87) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:1089) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:979) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1014) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.FrameworkServlet.doGet(FrameworkServlet.java:903) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:564) ~[tomcat-embed-core-10.1.50.jar:6.0]
-	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:658) ~[tomcat-embed-core-10.1.50.jar:6.0]
-	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:193) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:138) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.tomcat.websocket.server.WsFilter.doFilter(WsFilter.java:51) ~[tomcat-embed-websocket-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:162) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:138) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:110) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:162) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:138) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.springframework.web.servlet.resource.ResourceUrlEncodingFilter.doFilter(ResourceUrlEncodingFilter.java:66) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:162) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:138) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:108) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.security.web.FilterChainProxy.lambda$doFilterInternal$3(FilterChainProxy.java:231) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:365) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.access.intercept.AuthorizationFilter.doFilter(AuthorizationFilter.java:101) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:126) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:120) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.session.SessionManagementFilter.doFilter(SessionManagementFilter.java:131) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.session.SessionManagementFilter.doFilter(SessionManagementFilter.java:85) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.authentication.AnonymousAuthenticationFilter.doFilter(AnonymousAuthenticationFilter.java:100) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter.doFilter(SecurityContextHolderAwareRequestFilter.java:179) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.savedrequest.RequestCacheAwareFilter.doFilter(RequestCacheAwareFilter.java:63) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at com.meandr.meandrDataServices.security.JwtFilter.doFilterInternal(JwtFilter.java:54) ~[classes/:na]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.authentication.logout.LogoutFilter.doFilter(LogoutFilter.java:107) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.authentication.logout.LogoutFilter.doFilter(LogoutFilter.java:93) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.web.filter.CorsFilter.doFilterInternal(CorsFilter.java:91) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.header.HeaderWriterFilter.doHeadersAfter(HeaderWriterFilter.java:90) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.header.HeaderWriterFilter.doFilterInternal(HeaderWriterFilter.java:75) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.context.SecurityContextHolderFilter.doFilter(SecurityContextHolderFilter.java:82) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.context.SecurityContextHolderFilter.doFilter(SecurityContextHolderFilter.java:69) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter.doFilterInternal(WebAsyncManagerIntegrationFilter.java:62) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.session.DisableEncodeUrlFilter.doFilterInternal(DisableEncodeUrlFilter.java:42) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:374) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy.doFilterInternal(FilterChainProxy.java:233) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.security.web.FilterChainProxy.doFilter(FilterChainProxy.java:191) ~[spring-security-web-6.4.13.jar:6.4.13]
-	at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:113) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.servlet.handler.HandlerMappingIntrospector.lambda$createCacheFilter$4(HandlerMappingIntrospector.java:267) ~[spring-webmvc-6.2.15.jar:6.2.15]
-	at org.springframework.web.filter.CompositeFilter$VirtualFilterChain.doFilter(CompositeFilter.java:113) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.filter.CompositeFilter.doFilter(CompositeFilter.java:74) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.security.config.annotation.web.configuration.WebMvcSecurityConfiguration$CompositeFilterChainProxy.doFilter(WebMvcSecurityConfiguration.java:238) ~[spring-security-config-6.4.13.jar:6.4.13]
-	at org.springframework.web.filter.DelegatingFilterProxy.invokeDelegate(DelegatingFilterProxy.java:362) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.filter.DelegatingFilterProxy.doFilter(DelegatingFilterProxy.java:278) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:162) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:138) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.springframework.web.filter.RequestContextFilter.doFilterInternal(RequestContextFilter.java:100) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:162) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:138) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.springframework.web.filter.FormContentFilter.doFilterInternal(FormContentFilter.java:93) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:162) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:138) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(CharacterEncodingFilter.java:201) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:116) ~[spring-web-6.2.15.jar:6.2.15]
-	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:162) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:138) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.StandardWrapperValve.invoke(StandardWrapperValve.java:165) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.StandardContextValve.invoke(StandardContextValve.java:88) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.authenticator.AuthenticatorBase.invoke(AuthenticatorBase.java:482) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.StandardHostValve.invoke(StandardHostValve.java:113) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:83) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.core.StandardEngineValve.invoke(StandardEngineValve.java:72) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.catalina.connector.CoyoteAdapter.service(CoyoteAdapter.java:342) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.coyote.http11.Http11Processor.service(Http11Processor.java:399) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.coyote.AbstractProcessorLight.process(AbstractProcessorLight.java:63) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.coyote.AbstractProtocol$ConnectionHandler.process(AbstractProtocol.java:903) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun(NioEndpoint.java:1774) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.tomcat.util.net.SocketProcessorBase.run(SocketProcessorBase.java:52) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:973) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:491) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:63) ~[tomcat-embed-core-10.1.50.jar:10.1.50]
-	at java.base/java.lang.Thread.run(Thread.java:1474) ~[na:na]
-
-2026-10-01T08:42:51.357-04:00  INFO 3503 --- [http-nio-8080-exec-5] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFeeelUfTd4gRow6cOCM-0lU
-2026-10-01T08:42:51.357-04:00  INFO 3503 --- [http-nio-8080-exec-7] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFeeelUfTd4gRow6cOCM-0lU
+2026-10-04T08:48:28.928-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T08:48:28.928-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T08:48:28.938-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T08:48:51.624-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T08:48:52.601-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T08:48:52.602-04:00  WARN 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: McFadden's Lane
+2026-10-04T08:48:52.602-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Route 1: 240.2 mins, 364.9 km, 5.4% scenic
+2026-10-04T08:48:52.602-04:00  WARN 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: McFadden's Lane
+2026-10-04T08:48:52.602-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Route 2: 273.6 mins, 380.2 km, 35.8% scenic
+2026-10-04T08:48:52.602-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T08:49:07.389-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T08:49:07.389-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T08:49:07.389-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T08:49:44.535-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T08:49:45.845-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T08:49:45.845-04:00  WARN 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T08:49:45.845-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Route 1: 370.5 mins, 641.7 km, 39.0% scenic
+2026-10-04T08:49:45.845-04:00  WARN 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T08:49:45.845-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Route 2: 415.6 mins, 664.2 km, 84.4% scenic
+2026-10-04T08:49:45.845-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T08:51:27.538-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T08:51:27.538-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T08:51:27.990-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T08:51:27.991-04:00  WARN 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T08:51:27.991-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T08:51:27.991-04:00  WARN 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T08:51:27.991-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Route 1: 370.5 mins, 641.7 km, 39.0% scenic
+2026-10-04T08:51:27.991-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Route 1: 370.5 mins, 641.7 km, 39.0% scenic
+2026-10-04T08:51:27.991-04:00  WARN 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T08:51:27.991-04:00  WARN 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T08:51:27.991-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Route 2: 415.6 mins, 664.2 km, 84.4% scenic
+2026-10-04T08:51:27.991-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T08:51:27.991-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Route 2: 415.6 mins, 664.2 km, 84.4% scenic
+2026-10-04T08:51:27.991-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T08:51:40.313-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T08:51:40.313-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T08:51:40.426-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T08:51:40.427-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T08:51:40.427-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 1: 370.5 mins, 641.7 km, 39.0% scenic
+2026-10-04T08:51:40.427-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T08:51:40.427-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 2: 415.6 mins, 664.2 km, 84.4% scenic
+2026-10-04T08:51:40.427-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T08:51:40.429-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T08:51:40.429-04:00  WARN 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T08:51:40.429-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Route 1: 370.5 mins, 641.7 km, 39.0% scenic
+2026-10-04T08:51:40.429-04:00  WARN 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T08:51:40.430-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Route 2: 415.6 mins, 664.2 km, 84.4% scenic
+2026-10-04T08:51:40.430-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T08:52:37.055-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T08:52:38.186-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T08:52:38.186-04:00  WARN 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T08:52:38.186-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T08:52:38.186-04:00  WARN 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T08:52:38.186-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T08:52:38.186-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:20:14.477-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T09:20:14.477-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T09:20:14.477-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T09:20:27.296-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:20:28.740-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:20:28.741-04:00  WARN 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T09:20:28.741-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Route 1: 366.2 mins, 607.1 km, 2.3% scenic
+2026-10-04T09:20:28.741-04:00  WARN 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T09:20:28.741-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Route 2: 381.5 mins, 630.5 km, 50.3% scenic
+2026-10-04T09:20:28.741-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:20:46.762-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:20:46.762-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:20:47.228-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:20:47.229-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T09:20:47.229-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:20:47.229-04:00  WARN 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T09:20:47.229-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 1: 366.2 mins, 607.1 km, 2.3% scenic
+2026-10-04T09:20:47.229-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T09:20:47.229-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Route 1: 366.2 mins, 607.1 km, 2.3% scenic
+2026-10-04T09:20:47.229-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 2: 381.5 mins, 630.5 km, 50.3% scenic
+2026-10-04T09:20:47.229-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:20:47.229-04:00  WARN 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T09:20:47.229-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Route 2: 381.5 mins, 630.5 km, 50.3% scenic
+2026-10-04T09:20:47.229-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:20:50.579-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:20:50.730-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:20:50.731-04:00  WARN 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:20:50.731-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:20:50.731-04:00  WARN 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:20:50.731-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:20:50.731-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:23:59.659-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.controller.UsersController         : Patch updates for KeywordMan: {navigationApp=google, navigationVoice=com.apple.voice.super-compact.en-ZA.Tessa, firstName=, lastName=, displayName=, bio=, avatarUrl=, email=meandr-superuser@meandr.app, phone=888 888 8888, address=, city=, state=, zip=}
+2026-10-04T09:26:11.876-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:26:11.876-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:26:12.047-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:26:12.048-04:00  WARN 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:26:12.048-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:26:12.048-04:00  WARN 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:26:12.048-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:26:12.048-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:26:12.049-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:26:12.049-04:00  WARN 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:26:12.049-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:26:12.049-04:00  WARN 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:26:12.049-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:26:12.049-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:28:29.220-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJV3kbImJeYIgRjPQT6dNr4gY
+2026-10-04T09:34:15.908-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T09:34:15.908-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T09:34:15.910-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T09:34:25.964-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:34:26.294-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:34:26.294-04:00  WARN 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:34:26.294-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:34:26.294-04:00  WARN 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:34:26.294-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:34:26.294-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:36:31.944-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T09:36:31.944-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T09:36:31.944-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T09:36:39.999-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:36:40.433-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:36:40.433-04:00  WARN 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:36:40.434-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:36:40.434-04:00  WARN 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:36:40.434-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:36:40.434-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:37:05.320-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T09:37:05.320-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T09:37:05.320-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T09:37:16.389-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:37:16.509-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:37:16.510-04:00  WARN 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:37:16.510-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:37:16.510-04:00  WARN 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:37:16.510-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:37:16.510-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:37:43.110-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T09:37:43.110-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T09:37:43.111-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T09:37:52.126-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:37:52.253-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:37:52.253-04:00  WARN 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:37:52.253-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:37:52.254-04:00  WARN 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:37:52.254-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:37:52.254-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:38:55.835-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:38:55.835-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:38:56.371-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:38:56.372-04:00  WARN 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:38:56.373-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:38:56.373-04:00  WARN 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:38:56.373-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:38:56.373-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:38:56.380-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:38:56.380-04:00  WARN 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:38:56.380-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:38:56.380-04:00  WARN 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:38:56.380-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:38:56.380-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:39:10.140-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:39:10.270-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:39:10.271-04:00  WARN 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:39:10.271-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:39:10.271-04:00  WARN 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:39:10.271-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:39:10.271-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:39:39.523-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T09:39:39.523-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T09:39:39.525-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T09:39:52.142-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:39:52.273-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:39:52.273-04:00  WARN 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:39:52.273-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:39:52.273-04:00  WARN 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:39:52.273-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:39:52.273-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:40:38.958-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:40:38.958-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:40:39.326-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:40:39.326-04:00  WARN 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:40:39.326-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:40:39.326-04:00  WARN 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:40:39.326-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:40:39.326-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:40:39.478-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:40:39.479-04:00  WARN 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:40:39.479-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:40:39.479-04:00  WARN 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:40:39.479-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:40:39.479-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:41:29.953-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:41:31.228-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:41:31.229-04:00  WARN 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:41:31.229-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Route 1: 364.5 mins, 634.7 km, 39.2% scenic
+2026-10-04T09:41:31.229-04:00  WARN 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:41:31.229-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Route 2: 409.8 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:41:31.229-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:42:16.117-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:42:17.856-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:42:17.856-04:00  WARN 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T09:42:17.856-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Route 1: 438.7 mins, 679.2 km, 10.1% scenic
+2026-10-04T09:42:17.856-04:00  WARN 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T09:42:17.857-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Route 2: 503.4 mins, 828.0 km, 36.5% scenic
+2026-10-04T09:42:17.857-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:44:16.050-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T09:44:16.050-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T09:44:16.050-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T09:44:32.637-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:44:32.945-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:44:32.945-04:00  WARN 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:44:32.945-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:44:32.945-04:00  WARN 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:44:32.946-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:44:32.946-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:44:48.231-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:44:48.231-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:44:48.397-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:44:48.397-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:44:48.398-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:44:48.398-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:44:48.398-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:44:48.398-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:44:48.398-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:44:48.398-04:00  WARN 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:44:48.398-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Route 1: 364.0 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:44:48.398-04:00  WARN 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:44:48.398-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Route 2: 409.3 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:44:48.398-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:44:52.264-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:44:53.424-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:44:53.424-04:00  WARN 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T09:44:53.425-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Route 1: 438.7 mins, 679.2 km, 10.1% scenic
+2026-10-04T09:44:53.425-04:00  WARN 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T09:44:53.425-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Route 2: 504.9 mins, 828.3 km, 36.6% scenic
+2026-10-04T09:44:53.425-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:53:14.131-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T09:53:14.131-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T09:53:14.131-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T09:53:27.971-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:53:29.156-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:53:29.157-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:53:29.157-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:53:29.157-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:53:29.157-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:53:29.157-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:56:33.576-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:56:33.576-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:56:33.726-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:56:33.727-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:56:33.727-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:56:33.727-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:56:33.727-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:56:33.727-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:56:33.729-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:56:33.729-04:00  WARN 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:56:33.730-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:56:33.730-04:00  WARN 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:56:33.730-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:56:33.730-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:56:47.467-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:56:47.467-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:56:47.768-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:56:47.768-04:00  WARN 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:56:47.768-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:56:47.768-04:00  WARN 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:56:47.768-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:56:47.768-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:56:47.897-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:56:47.897-04:00  WARN 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:56:47.897-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T09:56:47.897-04:00  WARN 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T09:56:47.897-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T09:56:47.897-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T09:56:51.782-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T09:56:51.876-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T09:56:51.876-04:00  WARN 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T09:56:51.876-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Route 1: 438.7 mins, 679.2 km, 10.1% scenic
+2026-10-04T09:56:51.876-04:00  WARN 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T09:56:51.876-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Route 2: 504.9 mins, 828.3 km, 36.6% scenic
+2026-10-04T09:56:51.876-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:03:07.978-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T10:03:07.979-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T10:03:07.985-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T10:03:23.255-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:03:24.328-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:03:24.328-04:00  WARN 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T10:03:24.329-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Route 1: 337.8 mins, 552.7 km, 3.2% scenic
+2026-10-04T10:03:24.329-04:00  WARN 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T10:03:24.329-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Route 2: 388.1 mins, 666.2 km, 37.8% scenic
+2026-10-04T10:03:24.329-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:04:54.888-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:04:54.888-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:04:55.055-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:04:55.055-04:00  WARN 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T10:04:55.055-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:04:55.055-04:00  WARN 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T10:04:55.055-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Route 1: 337.8 mins, 552.7 km, 3.2% scenic
+2026-10-04T10:04:55.055-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Route 1: 337.8 mins, 552.7 km, 3.2% scenic
+2026-10-04T10:04:55.055-04:00  WARN 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T10:04:55.055-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Route 2: 388.1 mins, 666.2 km, 37.8% scenic
+2026-10-04T10:04:55.055-04:00  WARN 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T10:04:55.055-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:04:55.055-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Route 2: 388.1 mins, 666.2 km, 37.8% scenic
+2026-10-04T10:04:55.055-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:05:00.544-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:05:00.664-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:05:00.664-04:00  WARN 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:05:00.664-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:05:00.664-04:00  WARN 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:05:00.664-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:05:00.664-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:05:08.771-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:05:08.774-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:05:09.296-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:05:09.296-04:00  WARN 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:05:09.296-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:05:09.296-04:00  WARN 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:05:09.296-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:05:09.296-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:05:09.297-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:05:09.297-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:05:09.297-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:05:09.297-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:05:09.297-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:05:09.297-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:05:54.806-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:05:54.806-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:05:54.919-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:05:54.920-04:00  WARN 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:05:54.920-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:05:54.920-04:00  WARN 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:05:54.920-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:05:54.920-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:05:54.932-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:05:54.932-04:00  WARN 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:05:54.933-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:05:54.933-04:00  WARN 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:05:54.933-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:05:54.933-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:06:35.970-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:06:35.970-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:06:36.074-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:06:36.074-04:00  WARN 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:06:36.074-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:06:36.075-04:00  WARN 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:06:36.075-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:06:36.075-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:06:36.099-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:06:36.100-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:06:36.100-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:06:36.100-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:06:36.100-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:06:36.100-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:44:04.753-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:44:04.753-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:44:05.128-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:44:05.129-04:00  WARN 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:44:05.129-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:44:05.128-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:44:05.129-04:00  WARN 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:44:05.129-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:44:05.129-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:44:05.129-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:44:05.129-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:44:05.129-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:44:05.129-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:44:05.129-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:44:19.769-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:44:19.769-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:44:20.036-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:44:20.037-04:00  WARN 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:44:20.037-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:44:20.037-04:00  WARN 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:44:20.037-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:44:20.037-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:44:20.119-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:44:20.119-04:00  WARN 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:44:20.119-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:44:20.119-04:00  WARN 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:44:20.119-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:44:20.119-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:44:25.059-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:44:25.164-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:44:25.164-04:00  WARN 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T10:44:25.165-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Route 1: 438.7 mins, 679.2 km, 10.1% scenic
+2026-10-04T10:44:25.165-04:00  WARN 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: 
+2026-10-04T10:44:25.165-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Route 2: 504.9 mins, 828.3 km, 36.6% scenic
+2026-10-04T10:44:25.165-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:46:34.646-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T10:46:34.646-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T10:46:34.648-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T10:47:02.838-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:47:02.980-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:47:02.980-04:00  WARN 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:47:02.980-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:47:02.980-04:00  WARN 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:47:02.980-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:47:02.980-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:53:22.919-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T10:53:22.921-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T10:53:22.921-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T10:53:38.040-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:53:39.118-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:53:39.119-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:53:39.119-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:53:39.119-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:53:39.119-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:53:39.119-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:54:06.706-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T10:54:06.706-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T10:54:06.706-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T10:55:14.884-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:55:15.053-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:55:15.053-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:55:15.053-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:55:15.053-04:00  WARN 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:55:15.053-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:55:15.053-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:55:54.338-04:00  INFO 59793 --- [http-nio-8080-exec-7] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T10:55:54.338-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T10:55:54.339-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T10:56:06.905-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:56:07.080-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:56:07.080-04:00  WARN 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:56:07.080-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:56:07.080-04:00  WARN 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:56:07.080-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:56:07.080-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:57:19.796-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:57:19.796-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:57:20.081-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:57:20.081-04:00  WARN 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:57:20.081-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:57:20.081-04:00  WARN 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:57:20.082-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:57:20.082-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:57:20.091-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:57:20.091-04:00  WARN 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:57:20.091-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T10:57:20.091-04:00  WARN 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:57:20.091-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T10:57:20.091-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T10:57:38.814-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T10:57:40.249-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T10:57:40.252-04:00  WARN 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:57:40.253-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Route 1: 372.8 mins, 622.4 km, 21.9% scenic
+2026-10-04T10:57:40.257-04:00  WARN 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T10:57:40.257-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Route 2: 370.7 mins, 640.5 km, 39.7% scenic
+2026-10-04T10:57:40.257-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T11:05:17.852-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T11:05:17.852-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T11:05:17.852-04:00  INFO 59793 --- [http-nio-8080-exec-5] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T11:05:29.429-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T11:05:29.964-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T11:05:29.965-04:00  WARN 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T11:05:29.965-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T11:05:29.965-04:00  WARN 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T11:05:29.965-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T11:05:29.965-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T11:06:45.500-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T11:06:45.500-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T11:06:45.500-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T11:07:06.349-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T11:07:06.732-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T11:07:06.732-04:00  WARN 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T11:07:06.732-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T11:07:06.732-04:00  WARN 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T11:07:06.732-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T11:07:06.732-04:00  INFO 59793 --- [http-nio-8080-exec-3] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T11:07:41.054-04:00  INFO 59793 --- [http-nio-8080-exec-4] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJqcdKDRRE9YgRvNQQXmmEbv8
+2026-10-04T11:07:41.054-04:00  INFO 59793 --- [http-nio-8080-exec-8] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJFULmXHVF9YgRW_5zpdmMNzc
+2026-10-04T11:07:41.054-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.c.GoogleApiProxyController         : Photo cache hit for placeId=ChIJIVNGOhBP9YgROEIT_nen3xg
+2026-10-04T11:07:50.422-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T11:07:50.539-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T11:07:50.540-04:00  WARN 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T11:07:50.540-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T11:07:50.540-04:00  WARN 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T11:07:50.540-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T11:07:50.540-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T11:08:55.669-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T11:08:55.669-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T11:08:55.830-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T11:08:55.830-04:00  WARN 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T11:08:55.831-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T11:08:55.831-04:00  WARN 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T11:08:55.831-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T11:08:55.831-04:00  INFO 59793 --- [http-nio-8080-exec-1] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T11:08:55.831-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T11:08:55.831-04:00  WARN 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T11:08:55.831-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Route 1: 364.4 mins, 634.6 km, 39.2% scenic
+2026-10-04T11:08:55.831-04:00  WARN 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: East McLemore Avenue
+2026-10-04T11:08:55.831-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Route 2: 409.7 mins, 657.3 km, 85.1% scenic
+2026-10-04T11:08:55.831-04:00  INFO 59793 --- [http-nio-8080-exec-10] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T11:09:01.824-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T11:09:03.929-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T11:09:03.929-04:00  WARN 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: Bald Knob Road
+2026-10-04T11:09:03.930-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Route 1: 474.9 mins, 729.9 km, 9.8% scenic
+2026-10-04T11:09:03.930-04:00  WARN 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: Bald Knob Road
+2026-10-04T11:09:03.930-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Route 2: 560.7 mins, 965.0 km, 31.6% scenic
+2026-10-04T11:09:03.930-04:00  INFO 59793 --- [http-nio-8080-exec-6] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T11:10:37.483-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T11:10:37.483-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Calling MapBox Directions API
+2026-10-04T11:10:38.048-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T11:10:38.049-04:00  WARN 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: Bald Knob Road
+2026-10-04T11:10:38.050-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Route 1: 474.9 mins, 729.9 km, 9.8% scenic
+2026-10-04T11:10:38.050-04:00  WARN 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: Bald Knob Road
+2026-10-04T11:10:38.050-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Route 2: 560.7 mins, 965.0 km, 31.6% scenic
+2026-10-04T11:10:38.050-04:00  INFO 59793 --- [http-nio-8080-exec-9] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
+2026-10-04T11:10:38.050-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : MapBox returned 2 routes in response
+2026-10-04T11:10:38.050-04:00  WARN 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: Bald Knob Road
+2026-10-04T11:10:38.050-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Route 1: 474.9 mins, 729.9 km, 9.8% scenic
+2026-10-04T11:10:38.050-04:00  WARN 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Could not determine road class for step: Bald Knob Road
+2026-10-04T11:10:38.051-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Route 2: 560.7 mins, 965.0 km, 31.6% scenic
+2026-10-04T11:10:38.051-04:00  INFO 59793 --- [http-nio-8080-exec-2] c.m.m.service.MapBoxRoutingService       : Parsed 2 route alternatives from MapBox
