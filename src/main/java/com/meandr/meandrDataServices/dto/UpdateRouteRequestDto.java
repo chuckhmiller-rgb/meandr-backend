@@ -1,4 +1,5 @@
 package com.meandr.meandrDataServices.dto;
+
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.util.List;
@@ -15,6 +16,13 @@ public class UpdateRouteRequestDto {
     private List<StopDto> rejectedStops;
     private List<Map<String, Double>> restStopZones;
     private String restStopCadence;
+    private String routeName;
+    private String originName;
+    private String destinationName;
+    private Double originLat;
+    private Double originLng;
+    private Double destLat;
+    private Double destLng;
 
     @Data
     @NoArgsConstructor
@@ -29,6 +37,7 @@ public class UpdateRouteRequestDto {
         private Double rating;
         private Integer reviewsTotal;
         private String openingHoursJson;
+        private String evChargeOptions;
         private String utcOffsetMinutes;
         private String googlePhoto;
         private String nationalPhoneNumber;

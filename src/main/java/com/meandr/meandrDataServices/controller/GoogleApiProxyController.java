@@ -397,6 +397,7 @@ public class GoogleApiProxyController {
                 spot.setUserRatingsTotal(p.get("userRatingsTotal") != null ? (int) p.get("userRatingsTotal") : 0);
                 spot.setEntityType((String) p.get("entityType"));
                 spot.setOpeningHoursJson((String) p.get("openingHoursJson"));
+                spot.setEvChargeOptions((String) p.get("evChargeOptions"));
                 spot.setUtcOffsetMinutes((Integer) p.get("utcOffsetMinutes"));
                 spot.setGooglePhoto((String) p.get("googlePhoto"));
                 spot.setEvChargeOptions((String) p.get("evChargeOptions"));

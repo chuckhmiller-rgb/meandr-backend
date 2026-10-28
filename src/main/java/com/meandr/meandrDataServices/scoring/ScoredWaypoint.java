@@ -32,6 +32,7 @@ public class ScoredWaypoint {
     private Double longitude;
     private String address;
     private String openingHoursJson;
+    private String evChargeOptions;
     private Integer utcOffsetMinutes;
     private String googlePhoto;
     private String nationalPhoneNumber;
@@ -98,6 +99,7 @@ public class ScoredWaypoint {
         w.longitude = c.getLongitude();
         w.address = c.getAddress();
         w.openingHoursJson = c.getOpeningHoursJson();
+        w.evChargeOptions = c.getEvChargeOptions();
         w.utcOffsetMinutes = c.getUtcOffsetMinutes();
         w.googlePhoto = c.getGooglePhoto();
         w.nationalPhoneNumber = c.getNationalPhoneNumber();

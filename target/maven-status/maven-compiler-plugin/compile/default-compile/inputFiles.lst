@@ -78,6 +78,7 @@
 /Users/charlesmiller/meandrDataServices/src/main/java/com/meandr/meandrDataServices/security/JwtFilter.java
 /Users/charlesmiller/meandrDataServices/src/main/java/com/meandr/meandrDataServices/security/JwtUtil.java
 /Users/charlesmiller/meandrDataServices/src/main/java/com/meandr/meandrDataServices/security/SecurityConfig.java
+/Users/charlesmiller/meandrDataServices/src/main/java/com/meandr/meandrDataServices/service/BeautifyProgressService.java
 /Users/charlesmiller/meandrDataServices/src/main/java/com/meandr/meandrDataServices/service/ClimbingGymService.java
 /Users/charlesmiller/meandrDataServices/src/main/java/com/meandr/meandrDataServices/service/EntityPreferenceService.java
 /Users/charlesmiller/meandrDataServices/src/main/java/com/meandr/meandrDataServices/service/MapBoxRoutingService.java

@@ -55,7 +55,7 @@ public class RouteStop {
     private String googlePhoto;
     
     @Column(name = "ev_charge_options", columnDefinition = "TEXT")
-    private String evchargeoptions;
+    private String evChargeOptions;
     
     
     @Column(name = "national_phone_number", columnDefinition = "TEXT")

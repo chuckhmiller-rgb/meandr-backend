@@ -21,6 +21,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 
@@ -34,6 +38,8 @@ import com.meandr.meandrDataServices.scoring.ScoredWaypoint;
 import com.meandr.meandrDataServices.scoring.GooglePlaceCandidate;
 import com.meandr.meandrDataServices.util.GooglePlacesTypeMapper;
 import java.util.stream.Stream;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.meandr.meandrDataServices.controller.RouteBeautifierController;
 
 @Slf4j
 @Service
@@ -44,6 +50,9 @@ public class RouteBeautifierService {
     private final OsmService osmService;
     private final WaypointScoringService waypointScoringService;
     private final GeoApiContext context;
+
+    @Autowired
+    private BeautifyProgressService beautifyProgress;
 
     private static final double MIN_QUALITY_SCORE = 25;
 
@@ -135,13 +144,16 @@ public class RouteBeautifierService {
             int dwellTimePerStop,
             List<List<Double>> selectedRouteCoords,
             List<String> includeKeywords,
-            List<String> excludeKeywords) throws Exception {
+            List<String> excludeKeywords,
+            String requestId) throws Exception {
 
         log.info(
                 "Beautifying route: enhancementThreshold={}, avoidHighways={}, avoidTolls={}, excludeOrigin={}, excludeDest={}, includeKeywords={}, excludeKeywords={}, entityPreferences={}, hasSelectedCoords={}",
                 routeEnhancementThreshold, avoidHighways, avoidTolls, excludeOrigin, excludeDest, includeKeywords,
                 excludeKeywords, entityPreferences,
                 selectedRouteCoords != null && !selectedRouteCoords.isEmpty());
+
+        beautifyProgress.update(requestId, "Getting your route", 2);
 
         if (selectedRouteCoords != null && !selectedRouteCoords.isEmpty()) {
             log.info("selectedRouteCoords received: size={}, first={},{}, middle={},{}",
@@ -234,7 +246,7 @@ public class RouteBeautifierService {
                     .filter(r -> (r.legs[0].duration.inSeconds / 60.0) <= maxAcceptableMins)
                     .findFirst()
                     .orElseThrow(() -> new RuntimeException(String.format(
-                    "No routes available within your enhancement budget of %.0f mins.", maxAcceptableMins)));
+                            "No routes available within your enhancement budget of %.0f mins.", maxAcceptableMins)));
 
             long totalSeconds = Arrays.stream(selectedRoute.legs)
                     .mapToLong(l -> l.duration.inSeconds)
@@ -250,9 +262,11 @@ public class RouteBeautifierService {
         log.info("Enhancement: {}% of base route", String.format("%.1f", enhancementPct));
         log.info("Decoded route into {} coordinate points", routeCoords.size());
 
+        beautifyProgress.update(requestId, "Searching for places", 10);
+
         return beautifyRoute(routeCoords, baselineDurationMins, enhancementPct,
                 radius, entityPreferences, excludeOrigin, excludeDest, restStopCadence, dwellTimePerStop,
-                encodedPolyline, avoidHighways, avoidTolls, includeKeywords, excludeKeywords);
+                encodedPolyline, avoidHighways, avoidTolls, includeKeywords, excludeKeywords, requestId);
     }
 
     public Map<String, Object> routeWithWaypoints(
@@ -286,8 +300,8 @@ public class RouteBeautifierService {
 
             String[] waypointStrings = mutableWaypoints.stream()
                     .map(s -> s.getPlaceId() != null && !s.getPlaceId().isEmpty()
-                    ? "place_id:" + s.getPlaceId()
-                    : s.getLat() + "," + s.getLng())
+                            ? "place_id:" + s.getPlaceId()
+                            : s.getLat() + "," + s.getLng())
                     .toArray(String[]::new);
             request.waypoints(waypointStrings);
 
@@ -373,7 +387,8 @@ public class RouteBeautifierService {
             boolean avoidHighways,
             boolean avoidTolls,
             List<String> includeKeywords,
-            List<String> excludeKeywords) {
+            List<String> excludeKeywords,
+            String requestId) {
 
         long beautifyStart = System.currentTimeMillis();
         List<LatLng> path = routeCoords.stream()
@@ -400,8 +415,10 @@ public class RouteBeautifierService {
                 destinationPoint,
                 (int) routeEnhancementThreshold,
                 includeKeywords,
-                excludeKeywords);
+                excludeKeywords,
+                requestId);
 
+        beautifyProgress.update(requestId, "Choosing your stops", 94);
         List<ScenicSpot> topCandidates = getEscalatedSelection(
                 candidates,
                 totalPathLength,
@@ -418,6 +435,7 @@ public class RouteBeautifierService {
         log.info("Selected {} waypoints from {} candidates", topCandidates.size(), candidates.size());
 
         // Attempt routing with self-healing, fall back to polyline-only on failure
+        beautifyProgress.update(requestId, "Routing through your stops", 96);
         RoutingResultWithWaypoints routing;
         try {
             routing = fetchBeautifiedPathDetails(originPoint, destinationPoint, topCandidates, avoidHighways,
@@ -454,11 +472,12 @@ public class RouteBeautifierService {
         if (Math.abs(actualEnhancement - routeEnhancementThreshold) > 15) {
             warningMessage = String.format(
                     "Could not meet your enhancement target of %.0f%%. "
-                    + "Delivered %.1f%% enhancement (%.0f of %.0f mins budget used).",
+                            + "Delivered %.1f%% enhancement (%.0f of %.0f mins budget used).",
                     routeEnhancementThreshold, actualEnhancement,
                     totalDetourMins, enhancementBudgetMins);
             log.warn(warningMessage);
         }
+        beautifyProgress.update(requestId, "Finishing up", 98);
 
         // Compute rest stop zones from final polyline
         long rszStart = System.currentTimeMillis();
@@ -517,6 +536,7 @@ public class RouteBeautifierService {
                 restStopZones);
 
         log.info("Total beautifyRoute took {}ms", System.currentTimeMillis() - beautifyStart);
+        beautifyProgress.update(requestId, "Done", 100);
         return dto;
     }
 
@@ -572,8 +592,8 @@ public class RouteBeautifierService {
 
             String[] waypointStrings = waypoints.stream()
                     .map(s -> s.getPlaceId() != null && !s.getPlaceId().isEmpty()
-                    ? "place_id:" + s.getPlaceId()
-                    : s.getLat() + "," + s.getLng())
+                            ? "place_id:" + s.getPlaceId()
+                            : s.getLat() + "," + s.getLng())
                     .toArray(String[]::new);
             request.waypoints(waypointStrings);
 
@@ -743,9 +763,9 @@ public class RouteBeautifierService {
             // Anchor debug phase label
             String anchorPhase = passName.contains("user") ? "P0"
                     : passName.contains("1.5") ? "P1.5"
-                    : passName.contains("1") ? "P1"
-                    : passName.contains("2") ? "P2"
-                    : "P3";
+                            : passName.contains("1") ? "P1"
+                                    : passName.contains("2") ? "P2"
+                                            : "P3";
 
             // Companion debug phase label
             String companionPhase = anchorPhase + "c";
@@ -770,8 +790,8 @@ public class RouteBeautifierService {
                         .filter(wp -> wp.getUserRatingsTotal() >= minReviews)
                         .filter(wp -> !selectedPlaceIds.contains(wp.getPlaceId()))
                         .filter(wp -> finalSelection.stream().noneMatch(selected -> selected.getName()
-                        .equalsIgnoreCase(wp.getName())
-                        && haversineKm(selected.getLat(), selected.getLng(), wp.getLat(), wp.getLng()) < 5.0))
+                                .equalsIgnoreCase(wp.getName())
+                                && haversineKm(selected.getLat(), selected.getLng(), wp.getLat(), wp.getLng()) < 5.0))
                         .filter(inSeg)
                         .filter(anchorFilter)
                         .max(Comparator.comparingDouble(ScenicSpot::getScore));
@@ -814,7 +834,7 @@ public class RouteBeautifierService {
                             .filter(wp -> wp.getUserRatingsTotal() >= 500)
                             .filter(wp -> !selectedPlaceIds.contains(wp.getPlaceId()))
                             .filter(wp -> haversineKm(anchor.getLat(), anchor.getLng(), wp.getLat(),
-                            wp.getLng()) <= 10.0)
+                                    wp.getLng()) <= 10.0)
                             .filter(tier)
                             .sorted(Comparator.comparingDouble(ScenicSpot::getScore).reversed())
                             .collect(Collectors.toList());
@@ -836,8 +856,8 @@ public class RouteBeautifierService {
                         // Skip if same name as anchor or another already-selected spot within 5km
                         boolean isDuplicate = finalSelection.stream()
                                 .anyMatch(selected -> selected.getName().equalsIgnoreCase(companion.getName())
-                                && haversineKm(selected.getLat(), selected.getLng(), companion.getLat(),
-                                        companion.getLng()) < 5.0);
+                                        && haversineKm(selected.getLat(), selected.getLng(), companion.getLat(),
+                                                companion.getLng()) < 5.0);
                         if (isDuplicate) {
                             log.info("  {}: seg={} companion '{}' skipped — duplicate name within 5km",
                                     passName, seg, companion.getName());
@@ -1077,7 +1097,8 @@ public class RouteBeautifierService {
             LatLng dest,
             double routeEnhancementThreshold,
             List<String> includeKeywords,
-            List<String> excludeKeywords) {
+            List<String> excludeKeywords,
+            String requestId) {
 
         log.info(
                 "findScenicSpotsAlongPath: path size={}, first={},{}, middle={},{}, last={},{}, routeEnhancementThreshold={}",
@@ -1105,6 +1126,9 @@ public class RouteBeautifierService {
             log.info("Pass 0: running {} user include keywords", includeKeywords.size());
             double odometer2 = 0;
             double lastSearch2 = 0;
+            beautifyProgress.update(requestId, "Searching for your keywords",
+                    10 + (int) (10 * Math.min(1.0, odometer2 / totalDist)));
+
             for (int i = 0; i < path.size() - 1; i += samplingStep) {
                 LatLng p1 = path.get(i);
                 double stepDist = haversine(p1.lat, p1.lng,
@@ -1132,8 +1156,8 @@ public class RouteBeautifierService {
                             // Filter 1: name must contain at least one include keyword
                             boolean nameMatch = includeKeywords.stream()
                                     .anyMatch(kw -> java.util.Arrays.stream(kw.toLowerCase().split("\\s+"))
-                                    .anyMatch(word -> word.length() > 2
-                                    && spot.getName().toLowerCase().contains(word)));
+                                            .anyMatch(word -> word.length() > 2
+                                                    && spot.getName().toLowerCase().contains(word)));
                             if (!nameMatch) {
                                 log.info("Pass 0: name filter rejected: {}", spot.getName());
                                 continue;
@@ -1175,6 +1199,9 @@ public class RouteBeautifierService {
         // ── Google Places main pass ───────────────────────────────────────────
         double odometer = 0;
         double lastSearchOdometer = 0;
+
+        prefetchMainPass(path, samplingStep, radius, nearbyTypes, keywordTypes, requestId);
+        
         for (int i = 0; i < path.size() - 1; i += samplingStep) {
             LatLng p1 = path.get(i);
             double stepDist = haversine(p1.lat, p1.lng,
@@ -1203,7 +1230,8 @@ public class RouteBeautifierService {
         }
 
         // ── Wide radius retry for sparse zones ───────────────────────────────
-        for (int multiplier : new int[]{2, 3}) {
+        for (int multiplier : new int[] { 2, 3 }) {
+            beautifyProgress.update(requestId, "Checking quiet stretches", 87);
             odometer = 0;
             lastSearchOdometer = 0;
             for (int i = 0; i < path.size() - 1; i += samplingStep) {
@@ -1235,6 +1263,7 @@ public class RouteBeautifierService {
 
         // ── Destination wide-radius search ───────────────────────────────────
         int destZoneIndex = (int) (totalDist / 60.0);
+        beautifyProgress.update(requestId, "Looking near your destination", 90);
         if (zoneResultCounts.getOrDefault(destZoneIndex, 0) < 3) {
             int destRadius = Math.min(radius * 4, 25000);
             log.info("Destination zone sparse — wide search near dest (radius={})", destRadius);
@@ -1270,6 +1299,7 @@ public class RouteBeautifierService {
             c.setDistFromStart(s.getDistFromStart());
             c.setEntityType(s.getEntityType());
             c.setOpeningHoursJson(s.getOpeningHoursJson());
+            c.setEvChargeOptions(s.getEvChargeOptions());
             c.setUtcOffsetMinutes(s.getUtcOffsetMinutes());
             c.setGooglePhoto(s.getGooglePhoto());
             c.setNationalPhoneNumber(s.getNationalPhoneNumber());
@@ -1280,6 +1310,7 @@ public class RouteBeautifierService {
         }).collect(Collectors.toList());
 
         // ── Score & interleave per segment ────────────────────────────────────
+        beautifyProgress.update(requestId, "Ranking places", 92);
         int numSegments = Math.max(2, Math.min(10, (int) (totalDist / 60.0)));
         double segmentLength = totalDist / numSegments;
 
@@ -1314,6 +1345,7 @@ public class RouteBeautifierService {
                 spot.setLat(sw.getLatitude() != null ? sw.getLatitude() : 0.0);
                 spot.setLng(sw.getLongitude() != null ? sw.getLongitude() : 0.0);
                 spot.setOpeningHoursJson(sw.getOpeningHoursJson());
+                spot.setEvChargeOptions(sw.getEvChargeOptions());
                 spot.setUtcOffsetMinutes(sw.getUtcOffsetMinutes());
                 spot.setGooglePhoto(sw.getGooglePhoto());
                 spot.setNationalPhoneNumber(sw.getNationalPhoneNumber());
@@ -1444,8 +1476,8 @@ public class RouteBeautifierService {
         }
 
         double minDistKm = Double.MAX_VALUE;
-        double alongKm = 0.0;            // running distance from the path start to the current point
-        double alongAtNearestKm = 0.0;   // running distance at the point closest to the spot
+        double alongKm = 0.0; // running distance from the path start to the current point
+        double alongAtNearestKm = 0.0; // running distance at the point closest to the spot
 
         log.info("locateAlongPath: {} alongKm={} nearestKm={}", spot.getName(), alongAtNearestKm, minDistKm);
 
@@ -1463,7 +1495,8 @@ public class RouteBeautifierService {
             prev = point;
         }
 
-        log.info("locateAlongPath:before spot.setDtour {} alongKm={} nearestKm={}", spot.getName(), alongAtNearestKm, minDistKm);
+        log.info("locateAlongPath:before spot.setDtour {} alongKm={} nearestKm={}", spot.getName(), alongAtNearestKm,
+                minDistKm);
         spot.setDetour((int) ((minDistKm * 2.0 / 80.0) * 60.0));
         spot.setDistFromStart(alongAtNearestKm);
     }
@@ -1517,7 +1550,7 @@ public class RouteBeautifierService {
         double dLon = Math.toRadians(lon2 - lon1);
         double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
                 + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
-                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                        * Math.sin(dLon / 2) * Math.sin(dLon / 2);
         double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         return R * c;
     }
@@ -1528,7 +1561,7 @@ public class RouteBeautifierService {
         double dLon = Math.toRadians(lon2 - lon1);
         double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
                 + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
-                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                        * Math.sin(dLon / 2) * Math.sin(dLon / 2);
         return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
@@ -1545,11 +1578,11 @@ public class RouteBeautifierService {
         if (waypoints != null && !waypoints.isEmpty()) {
             String waypointStr = waypoints.stream()
                     .map(w -> (w.getName() + ", " + w.getAddress())
-                    .replace(" ", "+")
-                    .replace(",", "%2C")
-                    .replace("&", "%26")
-                    .replace("(", "%28")
-                    .replace(")", "%29"))
+                            .replace(" ", "+")
+                            .replace(",", "%2C")
+                            .replace("&", "%26")
+                            .replace("(", "%28")
+                            .replace(")", "%29"))
                     .collect(Collectors.joining("|"));
             url.append("&waypoints=").append(waypointStr);
         }
@@ -1589,6 +1622,56 @@ public class RouteBeautifierService {
         }
 
         return steps;
+    }
+
+    private void prefetchMainPass(List<LatLng> path, int samplingStep, int radius,
+            List<String> nearbyTypes, List<String> keywordTypes, String requestId) {
+
+        // same sampling rule as the main loop
+        List<LatLng> points = new ArrayList<>();
+        double odometer = 0, last = 0;
+        for (int i = 0; i < path.size() - 1; i += samplingStep) {
+            LatLng p1 = path.get(i);
+            LatLng p2 = path.get(Math.min(i + samplingStep, path.size() - 1));
+            odometer += haversine(p1.lat, p1.lng, p2.lat, p2.lng);
+            if (odometer - last >= 15.0) {
+                last = odometer;
+                points.add(p1);
+            }
+        }
+
+        ExecutorService pool = Executors.newFixedThreadPool(6);
+        AtomicInteger done = new AtomicInteger();
+        try {
+            List<Future<?>> futures = new ArrayList<>();
+            for (LatLng p : points) {
+                futures.add(pool.submit(() -> {
+                    try {
+                        if (!nearbyTypes.isEmpty()) {
+                            googleProxy.searchNearbyScenic(p.lat, p.lng, radius, nearbyTypes);
+                        }
+                        for (String entityType : keywordTypes) {
+                            String kw = MeandrConstants.ENTITY_KEYWORDS.get(entityType);
+                            List<String> googleTypes = GooglePlacesTypeMapper.toGoogleTypes(List.of(entityType));
+                            googleProxy.searchTextScenic(p.lat, p.lng, radius, kw, googleTypes);
+                        }
+                    } catch (Exception e) {
+                        log.warn("Prefetch failed at {},{}: {}", p.lat, p.lng, e.getMessage());
+                    }
+                    int d = done.incrementAndGet();
+                    beautifyProgress.update(requestId, "Finding places along your route",
+                            20 + (int) (65.0 * d / points.size()));
+                }));
+            }
+            for (Future<?> f : futures) {
+                try {
+                    f.get();
+                } catch (Exception ignored) {
+                }
+            }
+        } finally {
+            pool.shutdown();
+        }
     }
 
     /**

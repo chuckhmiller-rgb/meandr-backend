@@ -5,6 +5,7 @@ import com.meandr.meandrDataServices.dto.BeautifyRequestDto;
 import com.meandr.meandrDataServices.dto.RerouteRequestDto;
 import com.meandr.meandrDataServices.model.ScenicSpot;
 import com.meandr.meandrDataServices.osm.model.OsmSearchRequest.LatLng;
+import com.meandr.meandrDataServices.service.BeautifyProgressService;
 import com.meandr.meandrDataServices.service.RouteBeautifierService;
 import com.meandr.meandrDataServices.service.RouteBeautifierService.RoutingResultWithWaypoints;
 import com.meandr.meandrDataServices.service.MapBoxRoutingService;
@@ -29,6 +30,7 @@ import org.springframework.http.HttpStatus;
 
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
 @Slf4j
@@ -36,11 +38,11 @@ import org.springframework.beans.factory.annotation.Value;
 @RequestMapping("/api/v1/route")
 @RequiredArgsConstructor
 public class RouteBeautifierController {
+    
+    
 
     private final RouteBeautifierService routeBeautifierService;
     private final MapBoxRoutingService mapBoxRoutingService;
-
-    
 
     @GetMapping("/segment-estimate")
     public ResponseEntity<Map<String, Object>> getSegmentEstimate(
@@ -64,6 +66,19 @@ public class RouteBeautifierController {
                 "durationMins", Math.round(durationMins),
                 "distanceMiles", Math.round(distanceMiles * 10.0) / 10.0
         ));
+    }
+
+    @Autowired
+    private BeautifyProgressService beautifyProgress;
+
+    @GetMapping("/progress/{id}")
+    public Map<String, Object> progress(@PathVariable String id) {
+        
+        BeautifyProgressService.State s = beautifyProgress.get(id);
+        if (s == null) {
+            return Map.of("phase", "Starting", "percent", 0);
+        }
+        return Map.of("phase", s.phase(), "percent", s.percent());
     }
 
     @Operation(summary = "Beautify route from origin and destination")
@@ -102,6 +117,8 @@ public class RouteBeautifierController {
     @PostMapping(value = "/beautify", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<BeautifiedRouteResponseDto> beautifyRoute(
             @RequestBody BeautifyRequestDto request) throws Exception {
+        
+        String requestId;
 
         log.debug("Request body: {}", new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(request));
         log.info("Beautifying route: origin={},{} dest={},{} enhancement={}% avoidHighways={} avoidTolls={} excludeOrigin={} excludeDest={} entityPreferences{} includeKeywords={}, excludeKeywords={}",
@@ -118,7 +135,8 @@ public class RouteBeautifierController {
                 request.getIncludeKeywords(),
                 request.getExcludeKeywords(),
                 request.getRestStopCadence());
-
+        
+        
         BeautifiedRouteResponseDto response = routeBeautifierService.beautifyRouteWithScenicRoads(
                 request.getOrigin(),
                 request.getDestination(),
@@ -133,7 +151,8 @@ public class RouteBeautifierController {
                 request.getDwellTimePerStop(),
                 request.getSelectedRouteCoords(),
                 request.getIncludeKeywords(),
-                request.getExcludeKeywords()
+                request.getExcludeKeywords(),
+                request.getRequestId()
         );
 
         // Echo request parameters back in response
@@ -150,7 +169,6 @@ public class RouteBeautifierController {
         response.setRouteEnhancementThreshold(request.getRouteEnhancementThreshold());
 
         log.debug("response is: " + response.toString());
-
         return ResponseEntity.ok(response);
     }
 

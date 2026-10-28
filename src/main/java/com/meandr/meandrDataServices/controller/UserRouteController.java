@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -26,18 +27,20 @@ import java.util.stream.IntStream;
 @RequestMapping("/api/v1/user-routes")
 @RequiredArgsConstructor
 @Slf4j
-//@CrossOrigin(origins = "https://meandr-app.vercel.app")
+// @CrossOrigin(origins = "https://meandr-app.vercel.app")
 public class UserRouteController {
 
     private final UserRouteRepository userRouteRepository;
 
     // Save a new route (temporary by default)
     @PostMapping
-    public ResponseEntity<UserRoute> saveRoute(@RequestBody SaveRouteRequestDto request) throws JsonProcessingException {
+    public ResponseEntity<UserRoute> saveRoute(@RequestBody SaveRouteRequestDto request)
+            throws JsonProcessingException {
         UserRoute route = UserRoute.builder()
                 .userName(request.getUserName())
                 .routeName(request.getRouteName() != null ? request.getRouteName()
                         : request.getOriginName() + " → " + request.getDestinationName())
+                .routeType(request.getRouteType() != null ? request.getRouteType() : "autoroute")
                 .originName(request.getOriginName())
                 .destinationName(request.getDestinationName())
                 .originLat(request.getOriginLat())
@@ -63,6 +66,12 @@ public class UserRouteController {
                         ? new ObjectMapper().writeValueAsString(request.getRestStopZones())
                         : null)
                 .restStopCadence(request.getRestStopCadence())
+                .includeKeywords(request.getIncludeKeywords() != null
+                        ? new ObjectMapper().writeValueAsString(request.getIncludeKeywords())
+                        : null)
+                .excludeKeywords(request.getExcludeKeywords() != null
+                        ? new ObjectMapper().writeValueAsString(request.getExcludeKeywords())
+                        : null)
                 .isSaved(false)
                 .build();
 
@@ -82,12 +91,15 @@ public class UserRouteController {
                         stop.setDetourMins(s.getDetourMins());
                         stop.setRating(s.getRating());
                         stop.setDistFromStart(s.getDistFromStart());
+                        stop.setIsRestZoneAddition(s.getIsRestZoneAddition());
+                        stop.setIsManuallyAdded(s.getIsManuallyAdded());
+                        stop.setReviewsTotal(s.getReviewsTotal());
                         stop.setOpeningHoursJson(s.getOpeningHoursJson());
+                        stop.setEvChargeOptions(s.getEvChargeOptions());
                         stop.setUtcOffsetMinutes(s.getUtcOffsetMinutes());
                         stop.setGooglePhoto(s.getGooglePhoto());
                         stop.setNationalPhoneNumber(s.getNationalPhoneNumber());
                         stop.setInternationalPhoneNumber(s.getInternationalPhoneNumber());
-                        stop.setReviewsTotal(s.getReviewsTotal());
                         stop.setScore(s.getScore());
                         stop.setRoute(route);
                         return stop;
@@ -157,6 +169,78 @@ public class UserRouteController {
         return ResponseEntity.ok(userRouteRepository.save(route));
     }
 
+    // Make a second saved route from an existing one, with a new name.
+    @PostMapping("/{id}/copy")
+    @Transactional
+    public ResponseEntity<UserRoute> copyRoute(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        Optional<UserRoute> opt = userRouteRepository.findById(id);
+        if (opt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        UserRoute src = opt.get();
+
+        String name = body.get("routeName");
+        if (name == null || name.isBlank()) {
+            name = src.getRouteName();
+        }
+
+        UserRoute copy = UserRoute.builder()
+                .userName(src.getUserName())
+                .routeName(name)
+                .routeType(src.getRouteType())
+                .originName(src.getOriginName())
+                .destinationName(src.getDestinationName())
+                .originLat(src.getOriginLat())
+                .originLng(src.getOriginLng())
+                .destLat(src.getDestLat())
+                .destLng(src.getDestLng())
+                .masterPolyline(src.getMasterPolyline())
+                .baseTripMins(src.getBaseTripMins())
+                .addedMins(src.getAddedMins())
+                .budgetUtilization(src.getBudgetUtilization())
+                .mf(src.getMf())
+                .avoidHighways(src.getAvoidHighways())
+                .avoidTolls(src.getAvoidTolls())
+                .excludeOrigin(src.getExcludeOrigin())
+                .excludeDest(src.getExcludeDest())
+                .entityPreferences(src.getEntityPreferences())
+                .rejectedStops(src.getRejectedStops())
+                .restStopZones(src.getRestStopZones())
+                .restStopCadence(src.getRestStopCadence())
+                .isSaved(true)
+                .build();
+        copy.setExpiresAt(null);
+
+        List<RouteStop> stops = src.getStops().stream().map(s -> {
+            RouteStop c = new RouteStop();
+            c.setStopOrder(s.getStopOrder());
+            c.setPlaceId(s.getPlaceId());
+            c.setPlaceName(s.getPlaceName());
+            c.setPlaceAddress(s.getPlaceAddress());
+            c.setPlaceLat(s.getPlaceLat());
+            c.setPlaceLon(s.getPlaceLon());
+            c.setEntityType(s.getEntityType());
+            c.setDetourMins(s.getDetourMins());
+            c.setRating(s.getRating());
+            c.setDistFromStart(s.getDistFromStart());
+            c.setIsRestZoneAddition(s.getIsRestZoneAddition());
+            c.setIsManuallyAdded(s.getIsManuallyAdded());
+            c.setReviewsTotal(s.getReviewsTotal());
+            c.setOpeningHoursJson(s.getOpeningHoursJson());
+            c.setEvChargeOptions(s.getEvChargeOptions());
+            c.setUtcOffsetMinutes(s.getUtcOffsetMinutes());
+            c.setGooglePhoto(s.getGooglePhoto());
+            c.setNationalPhoneNumber(s.getNationalPhoneNumber());
+            c.setInternationalPhoneNumber(s.getInternationalPhoneNumber());
+            c.setScore(s.getScore());
+            c.setRoute(copy);
+            return c;
+        }).collect(Collectors.toList());
+        copy.setStops(new ArrayList<>(stops));
+
+        return ResponseEntity.ok(userRouteRepository.save(copy));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteRoute(@PathVariable Long id) {
         return userRouteRepository.findById(id).map(route -> {
@@ -191,6 +275,21 @@ public class UserRouteController {
             return ResponseEntity.notFound().build();
         }
         UserRoute route = opt.get();
+
+        if (body.getRouteName() != null && !body.getRouteName().isBlank())
+            route.setRouteName(body.getRouteName());
+        if (body.getOriginName() != null)
+            route.setOriginName(body.getOriginName());
+        if (body.getDestinationName() != null)
+            route.setDestinationName(body.getDestinationName());
+        if (body.getOriginLat() != null)
+            route.setOriginLat(body.getOriginLat());
+        if (body.getOriginLng() != null)
+            route.setOriginLng(body.getOriginLng());
+        if (body.getDestLat() != null)
+            route.setDestLat(body.getDestLat());
+        if (body.getDestLng() != null)
+            route.setDestLng(body.getDestLng());
 
         if (body.getMasterPolyline() != null) {
             route.setMasterPolyline(body.getMasterPolyline());
@@ -235,11 +334,12 @@ public class UserRouteController {
                         stop.setIsManuallyAdded(s.getIsManuallyAdded());
                         stop.setReviewsTotal(s.getReviewsTotal());
                         stop.setOpeningHoursJson(s.getOpeningHoursJson());
+                        stop.setEvChargeOptions(s.getEvChargeOptions());
                         stop.setUtcOffsetMinutes(s.getUtcOffsetMinutes());
                         stop.setGooglePhoto(s.getGooglePhoto());
                         stop.setNationalPhoneNumber(s.getNationalPhoneNumber());
                         stop.setInternationalPhoneNumber(s.getInternationalPhoneNumber());
-                        
+
                         return stop;
                     }).toList();
             route.getStops().addAll(newStops);

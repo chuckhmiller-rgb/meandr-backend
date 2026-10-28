@@ -36,6 +36,7 @@ com/meandr/meandrDataServices/scoring/WaypointScoringService.class
 com/meandr/meandrDataServices/repository/ParkRepository.class
 com/meandr/meandrDataServices/service/PlacesCacheService.class
 com/meandr/meandrDataServices/model/TripSummary.class
+com/meandr/meandrDataServices/service/BeautifyProgressService.class
 com/meandr/meandrDataServices/exception/GlobalExceptionHandler.class
 com/meandr/meandrDataServices/scoring/GooglePlaceCandidate.class
 com/meandr/meandrDataServices/model/UserEntityPreference.class
@@ -49,6 +50,7 @@ com/meandr/meandrDataServices/model/ScenicSpot.class
 com/meandr/meandrDataServices/dto/SaveRouteRequestDto.class
 com/meandr/meandrDataServices/service/RouteBeautifierService.class
 com/meandr/meandrDataServices/dto/UsersRegistrationDto$UsersRegistrationDtoBuilder.class
+com/meandr/meandrDataServices/service/BeautifyProgressService$State.class
 com/meandr/meandrDataServices/util/GooglePlacesTypeMapper.class
 com/meandr/meandrDataServices/model/Park.class
 com/meandr/meandrDataServices/service/ScenicRankerService.class

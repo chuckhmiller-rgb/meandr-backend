@@ -33,6 +33,7 @@ public class SaveRouteRequestDto {
     private List<StopDto> rejectedStops;
     private List<Map<String, Double>> restStopZones;
     private String restStopCadence;
+    private String routeType;
 
     @Data
     @NoArgsConstructor
@@ -48,6 +49,7 @@ public class SaveRouteRequestDto {
         private Double rating;
         private Integer reviewsTotal;
         private String openingHoursJson;
+        private String evChargeOptions;   
         private String utcOffsetMinutes;
         private String googlePhoto;
         private String nationalPhoneNumber;

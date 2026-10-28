@@ -103,10 +103,10 @@ public class PlacesCacheService {
                         user_ratings_total  = VALUES(user_ratings_total),
                         opening_hours_json  = VALUES(opening_hours_json),
                         utc_offset_minutes  = VALUES(utc_offset_minutes),
-                        google_photo        = VALUES(google_photo),
-                        ev_charge_options   = COALESCE(VALUES(ev_charge_options), ev_charge_options),
-                        national_phone_number        = VALUES(national_phone_number),
-                        international_phone_number   = VALUES(international_phone_number),
+                        google_photo        = COALESCE(NULLIF(VALUES(google_photo), ''), google_photo),
+                        ev_charge_options   = COALESCE(NULLIF(VALUES(ev_charge_options), ''), ev_charge_options),
+                        national_phone_number        = COALESCE(NULLIF(VALUES(national_phone_number), ''), national_phone_number),
+                        international_phone_number   = COALESCE(NULLIF(VALUES(international_phone_number), ''), international_phone_number),
                         cached_at           = NOW()
                 """;
 

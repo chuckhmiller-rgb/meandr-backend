@@ -23,6 +23,9 @@ public class UserRoute {
 
     @Column(name = "route_name")
     private String routeName;
+    
+    @Column(name = "route_type")
+    private String routeType;
 
     @Column(name = "origin_name")
     private String originName;

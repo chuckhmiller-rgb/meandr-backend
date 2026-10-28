@@ -81,6 +81,7 @@ public class ScenicSpot {
         this.openNow = other.openNow;
         this.businessStatus = other.businessStatus;
         this.openingHoursJson = other.openingHoursJson;
+        this.evChargeOptions = other.evChargeOptions;
         this.utcOffsetMinutes = other.utcOffsetMinutes;
         this.googlePhoto = other.googlePhoto;
         this.nationalPhoneNumber = other.nationalPhoneNumber;

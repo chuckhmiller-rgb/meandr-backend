@@ -23,6 +23,7 @@ public class GooglePlaceCandidate {
     private Double detourMinutes;
     private Double distFromStart;
     private String openingHoursJson;
+    private String evChargeOptions;
     private Integer utcOffsetMinutes;
     private String googlePhoto;
     private String nationalPhoneNumber;
