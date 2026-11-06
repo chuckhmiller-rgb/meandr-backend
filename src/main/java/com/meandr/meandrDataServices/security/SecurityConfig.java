@@ -15,6 +15,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 
 @Configuration
 @EnableWebSecurity
@@ -29,21 +31,25 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(e -> e.authenticationEntryPoint(
+                new org.springframework.security.web.authentication.HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.GET,
+                        "/api/v1/waypoint-photos/**",
+                        "/api/v1/route-ratings/**").permitAll()
                 .requestMatchers(
                         "/api/v1/users/register",
                         "/api/v1/auth/login",
                         "/api/v1/auth/refresh",
                         "/api/v1/auth/forgot-password",
                         "/api/v1/auth/reset-password",
+                        "/api/v1/auth/verify-email",
+                        "/api/v1/auth/resend-verification",
                         "/api/v1/route/**",
-                        "/api/v1/route-ratings/**",
-                        "/api/v1/waypoint-photos/**",
                         "/api/v1/places/**",
                         "/api/v1/maps/**",
                         "/api/v1/osm/**",
                         "/api/places/**",
-                        "/api/v1/waypoint-photos/**",
                         "/api/v1/user-routes/sample",
                         "/swagger-ui/**",
                         "/swagger-ui.html",
@@ -53,7 +59,8 @@ public class SecurityConfig {
                         "/v3/api-docs.yaml",
                         "/webjars/**",
                         "/favicon.ico",
-                        "/visualizer/**"
+                        "/visualizer/**",
+                        "/api/v1/tiers"
                 ).permitAll()
                 .anyRequest().authenticated()
                 )

@@ -1,0 +1,47 @@
+package com.meandr.meandrDataServices.dto;
+
+import com.meandr.meandrDataServices.model.Users;
+import java.time.LocalDateTime;
+import lombok.Builder;
+import lombok.Getter;
+
+@Getter
+@Builder
+public class UserSelfDto {
+
+    private final Long id;
+    private final String username;
+    private final String email;
+    private final boolean emailVerified;
+    private final String firstName;
+    private final String lastName;
+    private final String displayName;
+    private final String phone;
+    private final String countryCode;
+    private final String avatarUrl;
+    private final String bio;
+    private final String navigationApp;
+    private final String navigationVoice;
+    private final String tier;
+    private final LocalDateTime createdAt;
+
+    public static UserSelfDto from(Users u) {
+        return UserSelfDto.builder()
+                .id(u.getId())
+                .username(u.getUsername())
+                .email(u.getEmail())
+                .emailVerified(u.isEmailVerified())
+                .firstName(u.getFirstName())
+                .lastName(u.getLastName())
+                .displayName(u.getDisplayName())
+                .phone(u.getPhone())
+                .countryCode(u.getCountryCode())
+                .avatarUrl(u.getAvatarUrl())
+                .bio(u.getBio())
+                .navigationApp(u.getNavigationApp())
+                .navigationVoice(u.getNavigationVoice())
+                .tier(u.getTier())
+                .createdAt(u.getCreatedAt())
+                .build();
+    }
+}

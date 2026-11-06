@@ -5,8 +5,10 @@
 package com.meandr.meandrDataServices.controller;
 
 import com.meandr.meandrDataServices.dto.WaypointPhotoDto;
+import com.meandr.meandrDataServices.model.Users;
 import com.meandr.meandrDataServices.model.WaypointPhoto;
 import com.meandr.meandrDataServices.repository.WaypointPhotoRepository;
+import com.meandr.meandrDataServices.security.CurrentUserResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import java.security.Timestamp;
 import java.time.LocalDateTime;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,9 +37,9 @@ import org.springframework.web.bind.annotation.RestController;
  * @author charlesmiller
  */
 @CrossOrigin(origins = {
-    "https://meandr-app.vercel.app",
-    "https://miss-proarmy-nonfraternally.ngrok-free.dev",
-    "http://localhost:5173"
+        "https://meandr-app.vercel.app",
+        "https://miss-proarmy-nonfraternally.ngrok-free.dev",
+        "http://localhost:5173"
 })
 @RestController
 @RequestMapping("/api/v1/waypoint-photos")
@@ -45,7 +48,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class WaypointPhotoController {
 
     private final WaypointPhotoRepository waypointPhotoRepository;
-    //private LocalDateTime takenAt;
+    // private LocalDateTime takenAt;
+    
+    private final CurrentUserResolver currentUserResolver;
 
     @jakarta.annotation.PostConstruct
     public void init() {
@@ -86,10 +91,12 @@ public class WaypointPhotoController {
     }
 
     @GetMapping("/{placeId}")
-    public ResponseEntity<?> getPhotos(@PathVariable String placeId, @RequestParam(required = false) Long userId) {
-        List<WaypointPhoto> photos = userId != null
-                ? waypointPhotoRepository.findByPlaceIdAndUserId(placeId, userId)
-                : waypointPhotoRepository.findByPlaceId(placeId);
+    public ResponseEntity<?> getPhotos(
+            @PathVariable String placeId,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+
+        Users caller = currentUserResolver.from(authHeader);
+        List<WaypointPhoto> photos = waypointPhotoRepository.findByPlaceIdAndUserId(placeId, caller.getId());
         List<Map<String, Object>> result = photos.stream().map(p -> {
             Map<String, Object> m = new HashMap<>();
             m.put("id", p.getId());
@@ -121,11 +128,12 @@ public class WaypointPhotoController {
     }
 
     @GetMapping("/count/{placeId}")
-    public ResponseEntity<?> countPhotos(@PathVariable String placeId, @RequestParam(required = false) Long userId) {
-        //long count = waypointPhotoRepository.countByPlaceId(placeId);
-        long count = userId != null
-                ? waypointPhotoRepository.countByPlaceIdAndUserId(placeId, userId)
-                : waypointPhotoRepository.countByPlaceId(placeId);
+    public ResponseEntity<?> countPhotos(
+            @PathVariable String placeId,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+
+        Users caller = currentUserResolver.from(authHeader);
+        long count = waypointPhotoRepository.countByPlaceIdAndUserId(placeId, caller.getId());
         return ResponseEntity.ok(Map.of("count", count));
     }
 }

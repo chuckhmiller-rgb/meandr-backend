@@ -8,7 +8,9 @@ import com.meandr.meandrDataServices.dto.UpdateRouteRequestDto;
 import com.meandr.meandrDataServices.dto.UserRouteSummaryDto;
 import com.meandr.meandrDataServices.model.RouteStop;
 import com.meandr.meandrDataServices.model.UserRoute;
+import com.meandr.meandrDataServices.model.Users;
 import com.meandr.meandrDataServices.repository.UserRouteRepository;
+import com.meandr.meandrDataServices.security.CurrentUserResolver;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +24,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/v1/user-routes")
@@ -32,12 +36,43 @@ public class UserRouteController {
 
     private final UserRouteRepository userRouteRepository;
 
+    private static final int MAX_STOPS_PER_ROUTE = 100;
+
+    private final CurrentUserResolver currentUserResolver;
+
+// For endpoints with a username in the path: the path must be the caller's own.
+    private Users requireSelf(String authHeader, String userName) {
+        Users caller = currentUserResolver.from(authHeader);
+        if (!caller.getUsername().equals(userName)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        return caller;
+    }
+
+// For endpoints with a route id: the route must belong to the caller.
+// A route that belongs to someone else answers 404, so ids can't be probed.
+    private UserRoute ownedRoute(Long id, Users caller) {
+        UserRoute route = userRouteRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!caller.getUsername().equals(route.getUserName())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return route;
+    }
+
     // Save a new route (temporary by default)
     @PostMapping
-    public ResponseEntity<UserRoute> saveRoute(@RequestBody SaveRouteRequestDto request)
+    public ResponseEntity<UserRoute> saveRoute(
+            @RequestBody SaveRouteRequestDto request,
+            @RequestHeader(value = "Authorization", required = false) String authHeader)
             throws JsonProcessingException {
+
+        Users caller = currentUserResolver.from(authHeader);
+        if (request.getStops() != null && request.getStops().size() > MAX_STOPS_PER_ROUTE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Too many stops");
+        }
         UserRoute route = UserRoute.builder()
-                .userName(request.getUserName())
+                .userName(caller.getUsername())
                 .routeName(request.getRouteName() != null ? request.getRouteName()
                         : request.getOriginName() + " → " + request.getDestinationName())
                 .routeType(request.getRouteType() != null ? request.getRouteType() : "autoroute")
@@ -114,7 +149,10 @@ public class UserRouteController {
     }
 
     @GetMapping("/{userName}/summary")
-    public ResponseEntity<List<UserRouteSummaryDto>> getRouteSummaries(@PathVariable String userName) {
+    public ResponseEntity<List<UserRouteSummaryDto>> getRouteSummaries(
+            @PathVariable String userName,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        requireSelf(authHeader, userName);
         List<UserRoute> routes = userRouteRepository.findByUserNameAndDeletedFalseOrderByCreatedAtDesc(userName);
         List<UserRouteSummaryDto> summaries = routes.stream().map(r -> UserRouteSummaryDto.builder()
                 .id(r.getId())
@@ -145,22 +183,19 @@ public class UserRouteController {
     }
 
     @GetMapping("/route/{id}")
-    public ResponseEntity<UserRoute> getRoute(@PathVariable Long id) {
-        return userRouteRepository.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<UserRoute> getRoute(
+            @PathVariable Long id,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        Users caller = currentUserResolver.from(authHeader);
+        return ResponseEntity.ok(ownedRoute(id, caller));
     }
 
-    // Promote a route to saved (permanent)
     @PatchMapping("/{id}/save")
     public ResponseEntity<UserRoute> promoteToSaved(
             @PathVariable Long id,
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
             @RequestBody Map<String, String> body) {
-        Optional<UserRoute> opt = userRouteRepository.findById(id);
-        if (opt.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        UserRoute route = opt.get();
+        UserRoute route = ownedRoute(id, currentUserResolver.from(authHeader));
         route.setIsSaved(true);
         route.setExpiresAt(null);
         if (body.containsKey("routeName")) {
@@ -172,12 +207,11 @@ public class UserRouteController {
     // Make a second saved route from an existing one, with a new name.
     @PostMapping("/{id}/copy")
     @Transactional
-    public ResponseEntity<UserRoute> copyRoute(@PathVariable Long id, @RequestBody Map<String, String> body) {
-        Optional<UserRoute> opt = userRouteRepository.findById(id);
-        if (opt.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        UserRoute src = opt.get();
+    public ResponseEntity<UserRoute> copyRoute(
+            @PathVariable Long id,
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody Map<String, String> body) {
+        UserRoute src = ownedRoute(id, currentUserResolver.from(authHeader));
 
         String name = body.get("routeName");
         if (name == null || name.isBlank()) {
@@ -242,13 +276,14 @@ public class UserRouteController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteRoute(@PathVariable Long id) {
-        return userRouteRepository.findById(id).map(route -> {
-            route.setDeleted(true);
-            route.setDeletedAt(LocalDateTime.now());
-            userRouteRepository.save(route);
-            return ResponseEntity.ok(Map.of("success", true));
-        }).orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<?> deleteRoute(
+            @PathVariable Long id,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        UserRoute route = ownedRoute(id, currentUserResolver.from(authHeader));
+        route.setDeleted(true);
+        route.setDeletedAt(LocalDateTime.now());
+        userRouteRepository.save(route);
+        return ResponseEntity.ok(Map.of("success", true));
     }
 
     // Cleanup expired routes (call periodically)
@@ -269,27 +304,36 @@ public class UserRouteController {
     @Transactional
     public ResponseEntity<UserRoute> updateRoute(
             @PathVariable Long id,
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
             @RequestBody UpdateRouteRequestDto body) throws JsonProcessingException {
-        Optional<UserRoute> opt = userRouteRepository.findById(id);
-        if (opt.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        UserRoute route = opt.get();
 
-        if (body.getRouteName() != null && !body.getRouteName().isBlank())
+        UserRoute route = ownedRoute(id, currentUserResolver.from(authHeader));
+
+        if (body.getStops() != null && body.getStops().size() > MAX_STOPS_PER_ROUTE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Too many stops");
+        }
+
+        if (body.getRouteName() != null && !body.getRouteName().isBlank()) {
             route.setRouteName(body.getRouteName());
-        if (body.getOriginName() != null)
+        }
+        if (body.getOriginName() != null) {
             route.setOriginName(body.getOriginName());
-        if (body.getDestinationName() != null)
+        }
+        if (body.getDestinationName() != null) {
             route.setDestinationName(body.getDestinationName());
-        if (body.getOriginLat() != null)
+        }
+        if (body.getOriginLat() != null) {
             route.setOriginLat(body.getOriginLat());
-        if (body.getOriginLng() != null)
+        }
+        if (body.getOriginLng() != null) {
             route.setOriginLng(body.getOriginLng());
-        if (body.getDestLat() != null)
+        }
+        if (body.getDestLat() != null) {
             route.setDestLat(body.getDestLat());
-        if (body.getDestLng() != null)
+        }
+        if (body.getDestLng() != null) {
             route.setDestLng(body.getDestLng());
+        }
 
         if (body.getMasterPolyline() != null) {
             route.setMasterPolyline(body.getMasterPolyline());

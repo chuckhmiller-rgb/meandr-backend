@@ -27,9 +27,13 @@ public class Users {
     @Column(name = "user_id")
     private Long id;
 
+    @Builder.Default
+    @Column(name = "tier", nullable = false, length = 20)
+    private String tier = "registered";
+
     @Column(name = "navigation_app", length = 20)
     private String navigationApp;
-    
+
     @Column(name = "navigation_voice", length = 100)
     private String navigationVoice;
 
@@ -39,6 +43,7 @@ public class Users {
     @Column(name = "email", length = 255, nullable = false, unique = true)
     private String email;
 
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
     @Column(name = "password_hash", length = 255, nullable = false)
     private String passwordHash;
 
@@ -63,6 +68,9 @@ public class Users {
 
     @Column(name = "email_verified", nullable = false)
     private boolean emailVerified = false;
+
+    @Column(name = "email_verified_at")
+    private LocalDateTime emailVerifiedAt;
 
     @Column(name = "phone_verified", nullable = false)
     private boolean phoneVerified = false;

@@ -25,4 +25,5 @@ public class BeautifyRequestDto {
     private List<String> excludeKeywords;
     private String restStopCadence;
     private String requestId;
+    private Integer maxStops;
 }

@@ -4,7 +4,10 @@ import com.meandr.meandrDataServices.dto.BeautifiedRouteResponseDto;
 import com.meandr.meandrDataServices.dto.BeautifyRequestDto;
 import com.meandr.meandrDataServices.dto.RerouteRequestDto;
 import com.meandr.meandrDataServices.model.ScenicSpot;
+import com.meandr.meandrDataServices.model.Users;
 import com.meandr.meandrDataServices.osm.model.OsmSearchRequest.LatLng;
+import com.meandr.meandrDataServices.security.CurrentUserResolver;
+import com.meandr.meandrDataServices.security.TierPolicy;
 import com.meandr.meandrDataServices.service.BeautifyProgressService;
 import com.meandr.meandrDataServices.service.RouteBeautifierService;
 import com.meandr.meandrDataServices.service.RouteBeautifierService.RoutingResultWithWaypoints;
@@ -38,11 +41,13 @@ import org.springframework.beans.factory.annotation.Value;
 @RequestMapping("/api/v1/route")
 @RequiredArgsConstructor
 public class RouteBeautifierController {
-    
-    
 
     private final RouteBeautifierService routeBeautifierService;
     private final MapBoxRoutingService mapBoxRoutingService;
+    private final CurrentUserResolver currentUserResolver;
+    private final TierPolicy tierPolicy;
+    
+    
 
     @GetMapping("/segment-estimate")
     public ResponseEntity<Map<String, Object>> getSegmentEstimate(
@@ -73,7 +78,7 @@ public class RouteBeautifierController {
 
     @GetMapping("/progress/{id}")
     public Map<String, Object> progress(@PathVariable String id) {
-        
+
         BeautifyProgressService.State s = beautifyProgress.get(id);
         if (s == null) {
             return Map.of("phase", "Starting", "percent", 0);
@@ -116,9 +121,14 @@ public class RouteBeautifierController {
     )
     @PostMapping(value = "/beautify", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<BeautifiedRouteResponseDto> beautifyRoute(
-            @RequestBody BeautifyRequestDto request) throws Exception {
-        
-        String requestId;
+            @RequestBody BeautifyRequestDto request,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) throws Exception {
+
+        Users caller = currentUserResolver.fromOrNull(authHeader);
+        int tierCap = tierPolicy.maxBeautifyStops(caller != null ? caller.getTier() : null);
+        int effectiveMaxStops = request.getMaxStops() != null
+                ? Math.min(tierCap, Math.max(request.getMaxStops(), 0))
+                : tierCap;
 
         log.debug("Request body: {}", new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(request));
         log.info("Beautifying route: origin={},{} dest={},{} enhancement={}% avoidHighways={} avoidTolls={} excludeOrigin={} excludeDest={} entityPreferences{} includeKeywords={}, excludeKeywords={}",
@@ -135,8 +145,7 @@ public class RouteBeautifierController {
                 request.getIncludeKeywords(),
                 request.getExcludeKeywords(),
                 request.getRestStopCadence());
-        
-        
+
         BeautifiedRouteResponseDto response = routeBeautifierService.beautifyRouteWithScenicRoads(
                 request.getOrigin(),
                 request.getDestination(),
@@ -152,7 +161,8 @@ public class RouteBeautifierController {
                 request.getSelectedRouteCoords(),
                 request.getIncludeKeywords(),
                 request.getExcludeKeywords(),
-                request.getRequestId()
+                request.getRequestId(),
+                effectiveMaxStops
         );
 
         // Echo request parameters back in response

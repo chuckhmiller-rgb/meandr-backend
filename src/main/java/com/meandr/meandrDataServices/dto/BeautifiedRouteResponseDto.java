@@ -35,6 +35,7 @@ public class BeautifiedRouteResponseDto {
     private TripSummary summary;
     private String warningMessage;
     private List<Map<String, Double>> restStopZones = new ArrayList<>();
+    private boolean stopsCapped;
 
     //private List<RestStopDto> restStops;
     /**
