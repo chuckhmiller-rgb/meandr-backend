@@ -3,3 +3,6 @@ newhtml.html
 .vercel
 *.log
 target
+/config/
+target/
+logs/
