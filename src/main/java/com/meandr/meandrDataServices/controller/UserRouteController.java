@@ -40,7 +40,7 @@ public class UserRouteController {
 
     private final CurrentUserResolver currentUserResolver;
 
-// For endpoints with a username in the path: the path must be the caller's own.
+    // For endpoints with a username in the path: the path must be the caller's own.
     private Users requireSelf(String authHeader, String userName) {
         Users caller = currentUserResolver.from(authHeader);
         if (!caller.getUsername().equals(userName)) {
@@ -49,8 +49,8 @@ public class UserRouteController {
         return caller;
     }
 
-// For endpoints with a route id: the route must belong to the caller.
-// A route that belongs to someone else answers 404, so ids can't be probed.
+    // For endpoints with a route id: the route must belong to the caller.
+    // A route that belongs to someone else answers 404, so ids can't be probed.
     private UserRoute ownedRoute(Long id, Users caller) {
         UserRoute route = userRouteRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -58,6 +58,11 @@ public class UserRouteController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         return route;
+    }
+
+    private static String defaultRouteName(String routeType, String origin, String destination) {
+        boolean custom = "customroute".equals(routeType) || "custom".equals(routeType);
+        return (custom ? "[Custom route] " : "[Auto route] ") + origin + " → " + destination;
     }
 
     // Save a new route (temporary by default)
@@ -71,11 +76,14 @@ public class UserRouteController {
         if (request.getStops() != null && request.getStops().size() > MAX_STOPS_PER_ROUTE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Too many stops");
         }
+        String routeType = request.getRouteType() != null ? request.getRouteType() : "autoroute";
+        String routeName = (request.getRouteName() != null && !request.getRouteName().isBlank())
+                ? request.getRouteName()
+                : defaultRouteName(routeType, request.getOriginName(), request.getDestinationName());
         UserRoute route = UserRoute.builder()
                 .userName(caller.getUsername())
-                .routeName(request.getRouteName() != null ? request.getRouteName()
-                        : request.getOriginName() + " → " + request.getDestinationName())
-                .routeType(request.getRouteType() != null ? request.getRouteType() : "autoroute")
+                .routeName(routeName)
+                .routeType(routeType)
                 .originName(request.getOriginName())
                 .destinationName(request.getDestinationName())
                 .originLat(request.getOriginLat())
@@ -284,20 +292,6 @@ public class UserRouteController {
         route.setDeletedAt(LocalDateTime.now());
         userRouteRepository.save(route);
         return ResponseEntity.ok(Map.of("success", true));
-    }
-
-    // Cleanup expired routes (call periodically)
-    @DeleteMapping("/cleanup")
-    public ResponseEntity<Void> cleanup() {
-        userRouteRepository.deleteExpiredRoutes(LocalDateTime.now());
-        return ResponseEntity.noContent().build();
-    }
-
-    @GetMapping("/sample")
-    public ResponseEntity<?> getSampleRoute() {
-        return userRouteRepository.findById(324L)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
     }
 
     @PatchMapping("/{id}/update-route")

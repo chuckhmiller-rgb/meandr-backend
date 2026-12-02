@@ -8,13 +8,20 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "email_verification_tokens")
-@Getter @Setter @NoArgsConstructor
+@Getter
+@Setter
+@NoArgsConstructor
 public class EmailVerificationToken {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(name = "user_id", nullable = false)
     private Long userId;
+
+    @Column(name = "new_email", length = 255)
+    private String newEmail;
 
     @Column(name = "token_hash", nullable = false, unique = true, length = 64)
     private String tokenHash;

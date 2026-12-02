@@ -1,5 +1,11 @@
 package com.meandr.meandrDataServices.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+
+import org.springframework.http.MediaType;
+
 import com.meandr.meandrDataServices.dto.UserPublicDto;
 import com.meandr.meandrDataServices.dto.UserSelfDto;
 import com.meandr.meandrDataServices.dto.UsersRegistrationDto;
@@ -27,6 +33,8 @@ import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
 @CrossOrigin(origins = "https://meandr-app.vercel.app")
@@ -41,6 +49,10 @@ public class UsersController {
     private final UsersRepository userRepository;
     private final EmailVerificationService emailVerificationService;
     private final EntityPreferenceService entityPreferenceService;
+    
+    private final PasswordEncoder passwordEncoder;
+
+    private final ObjectMapper objectMapper;
     @Autowired
     private Patcher patcher;
     @Autowired
@@ -122,6 +134,33 @@ public class UsersController {
         entityPreferenceService.savePreferences(user.getId(), entries);
         return ResponseEntity.ok().build();
     }
+    
+        @PostMapping("/{userName}/change-email")
+    public ResponseEntity<Map<String, String>> requestEmailChange(
+            @PathVariable String userName,
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody Map<String, String> body) {
+
+        requireCaller(authHeader, userName);
+        Users user = userRepository.findByUsername(userName)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        String newEmail = body.get("newEmail") == null ? "" : body.get("newEmail").trim();
+        String password = body.get("password");
+
+        if (newEmail.length() > 255 || !newEmail.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Enter a valid email address."));
+        }
+        if (password == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "Password is incorrect."));
+        }
+        if (!emailVerificationService.requestEmailChange(user, newEmail)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(Map.of("message", "Please wait a minute before trying again."));
+        }
+        return ResponseEntity.ok(Map.of("message",
+                "If that address can be used, we've sent a confirmation link to it. Your email changes once you open it."));
+    }
 
     private static final Set<String> PATCHABLE_FIELDS = Set.of(
             "firstName", "lastName", "displayName", "phone", "countryCode",
@@ -149,13 +188,58 @@ public class UsersController {
         return ResponseEntity.ok(UserSelfDto.from(user));
     }
 
+    private static final Set<String> SETTING_KEYS = Set.of(
+            "mf", "dwell", "restStopCadence", "avoidHighways", "avoidTolls",
+            "includeKeywords", "excludeKeywords");
+    private static final int MAX_SETTINGS_CHARS = 4000;
+
+    @GetMapping("/{userName}/settings")
+    public ResponseEntity<String> getSettings(
+            @PathVariable String userName,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+
+        requireCaller(authHeader, userName);
+        Users user = userRepository.findByUsername(userName)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        String json = user.getSettings() == null ? "{}" : user.getSettings();
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(json);
+    }
+
+    @PutMapping("/{userName}/settings")
+    public ResponseEntity<Void> saveSettings(
+            @PathVariable String userName,
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody Map<String, Object> settings) {
+
+        requireCaller(authHeader, userName);
+        Map<String, Object> clean = new HashMap<>();
+        for (Map.Entry<String, Object> e : settings.entrySet()) {
+            if (SETTING_KEYS.contains(e.getKey())) {
+                clean.put(e.getKey(), e.getValue());
+            }
+        }
+        String json;
+        try {
+            json = objectMapper.writeValueAsString(clean);
+        } catch (JsonProcessingException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        if (json.length() > MAX_SETTINGS_CHARS) {
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE);
+        }
+        Users user = userRepository.findByUsername(userName)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        user.setSettings(json);
+        userRepository.save(user);
+        return ResponseEntity.ok().build();
+    }
+
     @GetMapping("/me")
     public ResponseEntity<UserSelfDto> getCurrentUser(@RequestHeader("Authorization") String authHeader) {
         String token = authHeader.replace("Bearer ", "");
         String username = jwtUtil.extractUsername(token);
         return ResponseEntity.ok(UserSelfDto.from(userService.getApplicationUserByUsername(username)));
     }
-
 
     @GetMapping("/{userName}/preferences")
     public ResponseEntity<Map<String, String>> getPreferences(@PathVariable String userName) {

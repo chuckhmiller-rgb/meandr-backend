@@ -37,13 +37,18 @@ public class EmailVerificationService {
     @Value("${app.email-verification.base-url}")
     private String baseUrl;                    // e.g. https://meandr.app/verify-email
 
-    /** Sends a fresh link. Returns false when one was sent less than a minute ago. */
+    /**
+     * Sends a fresh link. Returns false when one was sent less than a minute
+     * ago.
+     */
     @Transactional
     public boolean sendVerification(Users user) {
         boolean tooSoon = tokenRepository.findTopByUserIdOrderByCreatedAtDesc(user.getId())
                 .map(last -> last.getCreatedAt().isAfter(LocalDateTime.now().minus(RESEND_COOLDOWN)))
                 .orElse(false);
-        if (tooSoon) return false;
+        if (tooSoon) {
+            return false;
+        }
 
         tokenRepository.invalidateAllForUser(user.getId());   // older links stop working
 
@@ -68,8 +73,66 @@ public class EmailVerificationService {
         return true;
     }
 
-    /** Marks the account verified when the token is valid, unused and unexpired. */
+    private static final Duration CHANGE_TOKEN_LIFETIME = Duration.ofHours(1);
+
+    /**
+     * Starts an email change. The link goes only to the NEW address, and the
+     * account keeps its current email until it's clicked. Returns false only
+     * when asked again within the cooldown. Returns true even when nothing is
+     * sent (new address already taken), so callers can't use this to discover
+     * which addresses have accounts.
+     */
     @Transactional
+    public boolean requestEmailChange(Users user, String newEmail) {
+        boolean tooSoon = tokenRepository.findTopByUserIdOrderByCreatedAtDesc(user.getId())
+                .map(last -> last.getCreatedAt().isAfter(LocalDateTime.now().minus(RESEND_COOLDOWN)))
+                .orElse(false);
+        if (tooSoon) {
+            return false;
+        }
+
+        if (newEmail.equalsIgnoreCase(user.getEmail()) || usersRepository.existsByEmailIgnoreCase(newEmail)) {
+            log.info("Email change not sent for userId={} (address unavailable)", user.getId());
+            return true;
+        }
+
+        tokenRepository.invalidateAllForUser(user.getId());
+
+        byte[] raw = new byte[32];
+        random.nextBytes(raw);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
+
+        EmailVerificationToken row = new EmailVerificationToken();
+        row.setUserId(user.getId());
+        row.setTokenHash(sha256Hex(token));
+        row.setNewEmail(newEmail);
+        row.setExpiresAt(LocalDateTime.now().plus(CHANGE_TOKEN_LIFETIME));
+        tokenRepository.save(row);
+
+        SimpleMailMessage toNew = new SimpleMailMessage();
+        toNew.setTo(newEmail);
+        toNew.setSubject("Confirm your new meandr email");
+        toNew.setText("Confirm this as the email address for your meandr account by opening this link "
+                + "(it works for 1 hour):\n\n" + baseUrl + "?token=" + token
+                + "\n\nIf you didn't ask to change your email, you can ignore this message.");
+        mailSender.send(toNew);
+
+        SimpleMailMessage toOld = new SimpleMailMessage();
+        toOld.setTo(user.getEmail());
+        toOld.setSubject("A change to your meandr email was requested");
+        toOld.setText("Someone asked to change the email on your meandr account. Nothing has changed yet, "
+                + "and your current email still works for signing in.\n\n"
+                + "If this wasn't you, change your password right away.");
+        mailSender.send(toOld);
+
+        log.info("Email change link sent for userId={}", user.getId());
+        return true;
+    }
+
+    /**
+     * Marks the account verified when the token is valid, unused and unexpired.
+     */
+        @Transactional
     public boolean verify(String token) {
         if (token == null || token.isBlank()) return false;
         return tokenRepository.findByTokenHash(sha256Hex(token))
@@ -77,6 +140,13 @@ public class EmailVerificationService {
                 .map(t -> {
                     t.setUsedAt(LocalDateTime.now());
                     Users u = usersRepository.findById(t.getUserId()).orElseThrow();
+                    String newEmail = t.getNewEmail();
+                    if (newEmail != null && !newEmail.isBlank()) {
+                        if (usersRepository.existsByEmailIgnoreCase(newEmail)) {
+                            return false;                  // someone registered it while the link was out
+                        }
+                        u.setEmail(newEmail);
+                    }
                     u.setEmailVerified(true);
                     u.setEmailVerifiedAt(LocalDateTime.now());
                     return true;

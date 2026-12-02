@@ -82,6 +82,9 @@ public class Users {
     @Column(name = "bio")
     private String bio;
 
+    @Column(name = "settings", length = 4000)
+    private String settings;
+
     @Column(name = "last_login_at")
     private LocalDateTime lastLoginAt;
 
@@ -111,4 +114,6 @@ public class Users {
     protected void onUpdate() {
         this.updatedAt = LocalDateTime.now();
     }
+
+    
 }
