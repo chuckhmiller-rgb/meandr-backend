@@ -36,6 +36,9 @@ import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
+import jakarta.servlet.http.HttpServletRequest;
+import com.meandr.meandrDataServices.service.BeautifyRateLimiter;
+
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/route")
@@ -45,9 +48,8 @@ public class RouteBeautifierController {
     private final RouteBeautifierService routeBeautifierService;
     private final MapBoxRoutingService mapBoxRoutingService;
     private final CurrentUserResolver currentUserResolver;
+    private final BeautifyRateLimiter beautifyRateLimiter;
     private final TierPolicy tierPolicy;
-    
-    
 
     @GetMapping("/segment-estimate")
     public ResponseEntity<Map<String, Object>> getSegmentEstimate(
@@ -122,9 +124,14 @@ public class RouteBeautifierController {
     @PostMapping(value = "/beautify", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<BeautifiedRouteResponseDto> beautifyRoute(
             @RequestBody BeautifyRequestDto request,
-            @RequestHeader(value = "Authorization", required = false) String authHeader) throws Exception {
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            HttpServletRequest httpRequest) throws Exception {
 
         Users caller = currentUserResolver.fromOrNull(authHeader);
+        if (caller == null) {
+            beautifyRateLimiter.checkGuest(httpRequest.getRemoteAddr());
+        }
+        log.debug("Beautify caller={} remoteAddr={}", caller == null ? "guest" : caller.getUsername(), httpRequest.getRemoteAddr());
         int tierCap = tierPolicy.maxBeautifyStops(caller != null ? caller.getTier() : null);
         int effectiveMaxStops = request.getMaxStops() != null
                 ? Math.min(tierCap, Math.max(request.getMaxStops(), 0))

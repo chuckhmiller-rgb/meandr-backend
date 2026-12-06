@@ -40,6 +40,7 @@ import com.meandr.meandrDataServices.util.GooglePlacesTypeMapper;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
 import com.meandr.meandrDataServices.controller.RouteBeautifierController;
+import com.meandr.meandrDataServices.util.KeywordUtil;
 
 @Slf4j
 @Service
@@ -50,6 +51,9 @@ public class RouteBeautifierService {
     private final OsmService osmService;
     private final WaypointScoringService waypointScoringService;
     private final GeoApiContext context;
+
+    private static final double FILL_IN_MIN_RATING = 4.3;
+    private static final int FILL_IN_MIN_REVIEWS = 50;
 
     @Autowired
     private BeautifyProgressService beautifyProgress;
@@ -163,10 +167,13 @@ public class RouteBeautifierService {
             String restStopCadence,
             int dwellTimePerStop,
             List<List<Double>> selectedRouteCoords,
-            List<String> includeKeywords,
-            List<String> excludeKeywords,
+            List<String> includeKeywordsRaw,
+            List<String> excludeKeywordsRaw,
             String requestId,
             int maxStops) throws Exception {
+
+        final List<String> includeKeywords = KeywordUtil.sanitize(includeKeywordsRaw, KeywordUtil.MAX_INCLUDE_KEYWORDS);
+        final List<String> excludeKeywords = KeywordUtil.sanitize(excludeKeywordsRaw, KeywordUtil.MAX_EXCLUDE_KEYWORDS);
 
         log.info(
                 "Beautifying route: enhancementThreshold={}, avoidHighways={}, avoidTolls={}, excludeOrigin={}, excludeDest={}, includeKeywords={}, excludeKeywords={}, entityPreferences={}, hasSelectedCoords={}",
@@ -561,8 +568,7 @@ public class RouteBeautifierService {
                 restStopCadence,
                 routeEnhancementThreshold,
                 warningMessage,
-                restStopZones
-        );
+                restStopZones);
 
         dto.setStopsCapped(stopsCapped);
 
@@ -823,8 +829,7 @@ public class RouteBeautifierService {
                         .filter(wp -> finalSelection.stream().noneMatch(selected -> selected.getName()
                         .equalsIgnoreCase(wp.getName())
                         && haversineKm(selected.getLat(), selected.getLng(), wp.getLat(), wp.getLng()) < 5.0))
-                        .filter(inSeg)
-                        .filter(anchorFilter)
+                        .filter(wp -> wp.getDetour() + dwellTimePerStop <= segmentBudget[seg])
                         .max(Comparator.comparingDouble(ScenicSpot::getScore));
 
                 if (anchorOpt.isEmpty()) {
@@ -974,6 +979,13 @@ public class RouteBeautifierService {
                 continue;
             }
 
+            // Fill-in stops must clear a quality bar. Results for the user's own keywords are exempt.
+            if (!isUserKW.test(candidate)
+                    && (candidate.getRating() < FILL_IN_MIN_RATING
+                    || candidate.getUserRatingsTotal() < FILL_IN_MIN_REVIEWS)) {
+                continue;
+            }
+
             int seg = Math.min((int) (candidate.getDistFromStart() / segmentLength), numSegments - 1);
             if (segmentCount[seg] >= 3) {
                 continue;
@@ -982,6 +994,10 @@ public class RouteBeautifierService {
             double cost = candidate.getDetour() + dwellTimePerStop;
             if (globalSpent + cost > totalTimeBudget) {
                 continue;
+            }
+
+            if (segmentSpent[seg] + cost > segmentBudget[seg]) {
+                continue; // keep one stop from eating its segment's share
             }
 
             if (!isSpaceAvailable(finalSelection, candidate, totalPathLength)) {
@@ -1109,6 +1125,66 @@ public class RouteBeautifierService {
         return spent;
     }
 
+    private static final double MIN_SEARCH_INTERVAL_KM = 15.0;
+    private static final int MAX_GOOGLE_CALLS_PER_ROUTE = 120;
+    private static final int MIN_KEYWORD_TYPES_PER_POINT = 3;
+
+    private record SearchPoint(LatLng p, double odometer, int index) {
+
+    }
+
+    private record SearchPlan(List<SearchPoint> points, int keywordsPerPoint, int radius) {
+
+    }
+
+    private SearchPlan planSearchPoints(List<LatLng> path, int samplingStep, double totalDist,
+            int baseCallsPerPoint, int keywordTypeCount, int baseRadius) {
+
+        int fullPoints = Math.max(1, (int) Math.ceil(totalDist / MIN_SEARCH_INTERVAL_KM));
+
+        int keywordsPerPoint = keywordTypeCount;
+        while (keywordsPerPoint > MIN_KEYWORD_TYPES_PER_POINT
+                && fullPoints * (baseCallsPerPoint + keywordsPerPoint) > MAX_GOOGLE_CALLS_PER_ROUTE) {
+            keywordsPerPoint--;
+        }
+
+        int callsPerPoint = Math.max(1, baseCallsPerPoint + keywordsPerPoint);
+        int allowedPoints = Math.max(2, MAX_GOOGLE_CALLS_PER_ROUTE / callsPerPoint);
+        double intervalKm = Math.max(MIN_SEARCH_INTERVAL_KM, totalDist / allowedPoints);
+
+        // A wider radius costs nothing extra, so cover the gap between points (Google's
+        // maximum is 50 km).
+        int searchRadius = (int) Math.min(50000, Math.max(baseRadius, intervalKm * 1000.0 / 2.0));
+
+        List<SearchPoint> points = new ArrayList<>();
+        double odometer = 0;
+        double last = 0;
+        for (int i = 0; i < path.size() - 1; i += samplingStep) {
+            LatLng p1 = path.get(i);
+            LatLng p2 = path.get(Math.min(i + samplingStep, path.size() - 1));
+            odometer += haversine(p1.lat, p1.lng, p2.lat, p2.lng);
+            if (odometer - last >= intervalKm) {
+                last = odometer;
+                points.add(new SearchPoint(p1, odometer, points.size()));
+            }
+        }
+        log.info("Search plan: {} points every {} km, {} keyword types per point, radius {} m, about {} Google calls",
+                points.size(), String.format("%.1f", intervalKm), keywordsPerPoint, searchRadius,
+                points.size() * callsPerPoint);
+        return new SearchPlan(points, keywordsPerPoint, searchRadius);
+    }
+
+    private static List<String> rotatingSlice(List<String> all, int pointIndex, int perPoint) {
+        if (all.size() <= perPoint) {
+            return all;
+        }
+        List<String> slice = new ArrayList<>(perPoint);
+        for (int k = 0; k < perPoint; k++) {
+            slice.add(all.get((pointIndex * perPoint + k) % all.size()));
+        }
+        return slice;
+    }
+
     /**
      * Find scenic spots along the path. Runs Google Places and OSM searches,
      * then scores and interleaves both result sets per segment via
@@ -1152,23 +1228,22 @@ public class RouteBeautifierService {
                 .filter(e -> !MeandrConstants.ENTITY_KEYWORDS.containsKey(e))
                 .collect(Collectors.toList());
 
+        int userKeywordCount = includeKeywords == null ? 0 : includeKeywords.size();
+        int baseCallsPerPoint = (nearbyTypes.isEmpty() ? 0 : 1) + userKeywordCount;
+        SearchPlan plan = planSearchPoints(path, samplingStep, totalDist, baseCallsPerPoint, keywordTypes.size(), radius);
+        List<SearchPoint> points = plan.points();
+        int kwPerPoint = plan.keywordsPerPoint();
+        int searchRadius = plan.radius();
+
         // ── Pass 0: User include keywords ────────────────────────────────────
         if (includeKeywords != null && !includeKeywords.isEmpty()) {
             log.info("Pass 0: running {} user include keywords", includeKeywords.size());
-            double odometer2 = 0;
-            double lastSearch2 = 0;
-            beautifyProgress.update(requestId, "Searching for your keywords",
-                    10 + (int) (10 * Math.min(1.0, odometer2 / totalDist)));
+            beautifyProgress.update(requestId, "Searching for your keywords", 10);
 
-            for (int i = 0; i < path.size() - 1; i += samplingStep) {
-                LatLng p1 = path.get(i);
-                double stepDist = haversine(p1.lat, p1.lng,
-                        path.get(Math.min(i + samplingStep, path.size() - 1)).lat,
-                        path.get(Math.min(i + samplingStep, path.size() - 1)).lng);
-                odometer2 += stepDist;
+            for (SearchPoint sp : points) {
+                LatLng p1 = sp.p();
+                {
 
-                if (odometer2 - lastSearch2 >= 15.0) {
-                    lastSearch2 = odometer2;
                     for (String keyword : includeKeywords) {
                         List<ScenicSpot> kwResults = googleProxy.searchTextScenic(
                                 p1.lat, p1.lng, radius, keyword, new ArrayList<>());
@@ -1228,32 +1303,17 @@ public class RouteBeautifierService {
         }
 
         // ── Google Places main pass ───────────────────────────────────────────
-        double odometer = 0;
-        double lastSearchOdometer = 0;
+        prefetchMainPass(points, nearbyTypes, keywordTypes, kwPerPoint, radius, requestId);
 
-        prefetchMainPass(path, samplingStep, radius, nearbyTypes, keywordTypes, requestId);
-
-        for (int i = 0; i < path.size() - 1; i += samplingStep) {
-            LatLng p1 = path.get(i);
-            double stepDist = haversine(p1.lat, p1.lng,
-                    path.get(Math.min(i + samplingStep, path.size() - 1)).lat,
-                    path.get(Math.min(i + samplingStep, path.size() - 1)).lng);
-            odometer += stepDist;
-
-            if (odometer - lastSearchOdometer >= 15.0) {
-                lastSearchOdometer = odometer;
+        for (SearchPoint sp : points) {
+            LatLng p1 = sp.p();
+            double odometer = sp.odometer();
+            {
                 int zoneIndex = (int) (odometer / 60.0);
-                int priorZoneResults = zoneResultCounts.getOrDefault(zoneIndex, 0);
-
-                int adaptiveRadius = radius;
-                if (priorZoneResults == 0 && odometer > 60.0) {
-                    adaptiveRadius = Math.min(radius * 3, 15000);
-                    log.debug("Sparse zone {} at {}km — expanding radius to {}",
-                            zoneIndex, String.format("%.1f", odometer), adaptiveRadius);
-                }
+                int adaptiveRadius = searchRadius; // sparse zones get their own wide retry below
 
                 int added = searchAndCollect(p1.lat, p1.lng, adaptiveRadius,
-                        nearbyTypes, keywordTypes, "NB", "KW",
+                        nearbyTypes, rotatingSlice(keywordTypes, sp.index(), kwPerPoint), "NB", "KW",
                         odometer, totalDist, routeEnhancementThreshold, dest, path,
                         seenPlaceIds, rawGoogleSpots);
                 zoneResultCounts.merge(zoneIndex, added, Integer::sum);
@@ -1261,30 +1321,30 @@ public class RouteBeautifierService {
         }
 
         // ── Wide radius retry for sparse zones ───────────────────────────────
+        Set<Integer> retriedZones = new HashSet<>();
         for (int multiplier : new int[]{2, 3}) {
             beautifyProgress.update(requestId, "Checking quiet stretches", 87);
-            odometer = 0;
-            lastSearchOdometer = 0;
-            for (int i = 0; i < path.size() - 1; i += samplingStep) {
-                LatLng p1 = path.get(i);
-                double stepDist = haversine(p1.lat, p1.lng,
-                        path.get(Math.min(i + samplingStep, path.size() - 1)).lat,
-                        path.get(Math.min(i + samplingStep, path.size() - 1)).lng);
-                odometer += stepDist;
-
-                if (odometer - lastSearchOdometer >= 15.0) {
-                    lastSearchOdometer = odometer;
+            for (SearchPoint sp : points) {
+                LatLng p1 = sp.p();
+                double odometer = sp.odometer();
+                {
                     int zoneIndex = (int) (odometer / 60.0);
                     if (zoneResultCounts.getOrDefault(zoneIndex, 0) > 0) {
                         continue;
                     }
+                    if (!retriedZones.add(multiplier * 100 + zoneIndex)) {
+                        continue; // one wide search per zone per pass is enough
+                    }
 
-                    int wideRadius = Math.min(radius * multiplier, 50000);
+                    int wideRadius = Math.min(searchRadius * multiplier, 50000);
+                    if (wideRadius <= searchRadius) {
+                        continue; // nothing wider is possible, so a retry would only repeat the same search
+                    }
                     log.info("Wide retry x{} at {}km zone {} — radius={}",
                             multiplier, String.format("%.1f", odometer), zoneIndex, wideRadius);
 
                     int added = searchAndCollect(p1.lat, p1.lng, wideRadius,
-                            nearbyTypes, keywordTypes, "NB-WR", "KW-WR",
+                            nearbyTypes, rotatingSlice(keywordTypes, sp.index(), kwPerPoint), "NB-WR", "KW-WR",
                             odometer, totalDist, routeEnhancementThreshold, dest, path,
                             seenPlaceIds, rawGoogleSpots);
                     zoneResultCounts.merge(zoneIndex, added, Integer::sum);
@@ -1655,33 +1715,21 @@ public class RouteBeautifierService {
         return steps;
     }
 
-    private void prefetchMainPass(List<LatLng> path, int samplingStep, int radius,
-            List<String> nearbyTypes, List<String> keywordTypes, String requestId) {
-
-        // same sampling rule as the main loop
-        List<LatLng> points = new ArrayList<>();
-        double odometer = 0, last = 0;
-        for (int i = 0; i < path.size() - 1; i += samplingStep) {
-            LatLng p1 = path.get(i);
-            LatLng p2 = path.get(Math.min(i + samplingStep, path.size() - 1));
-            odometer += haversine(p1.lat, p1.lng, p2.lat, p2.lng);
-            if (odometer - last >= 15.0) {
-                last = odometer;
-                points.add(p1);
-            }
-        }
+    private void prefetchMainPass(List<SearchPoint> points, List<String> nearbyTypes,
+            List<String> keywordTypes, int keywordsPerPoint, int radius, String requestId) {
 
         ExecutorService pool = Executors.newFixedThreadPool(6);
         AtomicInteger done = new AtomicInteger();
         try {
             List<Future<?>> futures = new ArrayList<>();
-            for (LatLng p : points) {
+            for (SearchPoint sp : points) {
+                LatLng p = sp.p();
                 futures.add(pool.submit(() -> {
                     try {
                         if (!nearbyTypes.isEmpty()) {
                             googleProxy.searchNearbyScenic(p.lat, p.lng, radius, nearbyTypes);
                         }
-                        for (String entityType : keywordTypes) {
+                        for (String entityType : rotatingSlice(keywordTypes, sp.index(), keywordsPerPoint)) {
                             String kw = MeandrConstants.ENTITY_KEYWORDS.get(entityType);
                             List<String> googleTypes = GooglePlacesTypeMapper.toGoogleTypes(List.of(entityType));
                             googleProxy.searchTextScenic(p.lat, p.lng, radius, kw, googleTypes);
