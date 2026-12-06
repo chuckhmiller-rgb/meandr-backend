@@ -1,6 +1,7 @@
 package com.meandr.meandrDataServices.controller;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.meandr.meandrDataServices.dto.SaveRouteRequestDto;
 import com.meandr.meandrDataServices.dto.SaveRouteRequestDto.StopDto;
@@ -24,6 +25,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -39,6 +41,11 @@ public class UserRouteController {
     private static final int MAX_STOPS_PER_ROUTE = 100;
 
     private final CurrentUserResolver currentUserResolver;
+
+    @Value("${app.sample-route-id}")
+    private long sampleRouteId;
+
+    private final ObjectMapper objectMapper;
 
     // For endpoints with a username in the path: the path must be the caller's own.
     private Users requireSelf(String authHeader, String userName) {
@@ -156,6 +163,19 @@ public class UserRouteController {
         return ResponseEntity.ok(saved);
     }
 
+    @GetMapping("/sample")
+    public ResponseEntity<?> getSampleRoute() {
+        return userRouteRepository.findById(sampleRouteId)
+                .<ResponseEntity<?>>map(route -> {
+                    Map<String, Object> body = objectMapper.convertValue(route,
+                            new TypeReference<Map<String, Object>>() {
+                            });
+                    body.remove("userName"); // guests must not see who owns the sample
+                    return ResponseEntity.ok(body);
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }
+
     @GetMapping("/{userName}/summary")
     public ResponseEntity<List<UserRouteSummaryDto>> getRouteSummaries(
             @PathVariable String userName,
@@ -180,13 +200,17 @@ public class UserRouteController {
 
     // Get all routes for a user (recent + saved)
     @GetMapping("/{userName}")
-    public ResponseEntity<List<UserRoute>> getRoutes(@PathVariable String userName) {
+    public ResponseEntity<?> getRoutes(@PathVariable String userName,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        requireSelf(authHeader, userName);
         return ResponseEntity.ok(userRouteRepository.findByUserNameOrderByCreatedAtDesc(userName));
     }
 
     // Get only saved routes
     @GetMapping("/{userName}/saved")
-    public ResponseEntity<List<UserRoute>> getSavedRoutes(@PathVariable String userName) {
+    public ResponseEntity<List<UserRoute>> getSavedRoutes(@PathVariable String userName,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        requireSelf(authHeader, userName);
         return ResponseEntity.ok(userRouteRepository.findByUserNameAndIsSavedTrueOrderByCreatedAtDesc(userName));
     }
 

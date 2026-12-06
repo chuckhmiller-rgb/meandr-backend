@@ -32,38 +32,39 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(e -> e.authenticationEntryPoint(
-                new org.springframework.security.web.authentication.HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                        new org.springframework.security.web.authentication.HttpStatusEntryPoint(
+                                HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.GET,
-                        "/api/v1/waypoint-photos/**",
-                        "/api/v1/route-ratings/**").permitAll()
-                .requestMatchers(
-                        "/api/v1/users/register",
-                        "/api/v1/auth/login",
-                        "/api/v1/auth/refresh",
-                        "/api/v1/auth/forgot-password",
-                        "/api/v1/auth/reset-password",
-                        "/api/v1/auth/verify-email",
-                        "/api/v1/auth/resend-verification",
-                        "/api/v1/route/**",
-                        "/api/v1/places/**",
-                        "/api/v1/maps/**",
-                        "/api/v1/osm/**",
-                        "/api/places/**",
-                        "/api/v1/user-routes/sample",
-                        "/swagger-ui/**",
-                        "/swagger-ui.html",
-                        "/swagger-resources/**",
-                        "/v3/api-docs/**",
-                        "/v3/api-docs",
-                        "/v3/api-docs.yaml",
-                        "/webjars/**",
-                        "/favicon.ico",
-                        "/visualizer/**",
-                        "/api/v1/tiers"
-                ).permitAll()
-                .anyRequest().authenticated()
-                )
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/waypoint-photos/**",
+                                "/api/v1/route-ratings/**")
+                        .permitAll()
+                        .requestMatchers(
+                                "/api/v1/users/register",
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/refresh",
+                                "/api/v1/auth/forgot-password",
+                                "/api/v1/auth/reset-password",
+                                "/api/v1/auth/verify-email",
+                                "/api/v1/auth/resend-verification",
+                                "/api/v1/route/**",
+                                "/api/v1/places/googlePhoto",
+                                "/api/v1/places/nearby",
+                                "/api/v1/places/open-search",
+                                "/api/v1/places/rest-stop/nearby",
+                                "/api/v1/user-routes/sample",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/swagger-resources/**",
+                                "/v3/api-docs/**",
+                                "/v3/api-docs",
+                                "/v3/api-docs.yaml",
+                                "/webjars/**",
+                                "/favicon.ico",
+                                "/visualizer/**",
+                                "/api/v1/tiers")
+                        .permitAll()
+                        .anyRequest().authenticated())
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
@@ -89,13 +90,12 @@ public class SecurityConfig {
                 "https://miss-proarmy-nonfraternally.ngrok-free.dev",
                 "http://localhost:3000",
                 "http://127.0.0.1:5173",
-                "http://192.168.1.250:5173"
-        ));
+                "http://192.168.1.250:5173"));
 
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        //config.setAllowedHeaders(List.of("*"));
+        // config.setAllowedHeaders(List.of("*"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "ngrok-skip-browser-warning"));
-        config.setAllowCredentials(true);     // keep if you're sending cookies / Authorization header with JWT
+        config.setAllowCredentials(true); // keep if you're sending cookies / Authorization header with JWT
         config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

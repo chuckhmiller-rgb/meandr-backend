@@ -62,16 +62,19 @@ public class Users {
     @Column(name = "country_code", length = 20)
     private String countryCode;
 
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private UserStatus status = UserStatus.ACTIVE;
 
+    @Builder.Default
     @Column(name = "email_verified", nullable = false)
     private boolean emailVerified = false;
 
     @Column(name = "email_verified_at")
     private LocalDateTime emailVerifiedAt;
 
+    @Builder.Default
     @Column(name = "phone_verified", nullable = false)
     private boolean phoneVerified = false;
 

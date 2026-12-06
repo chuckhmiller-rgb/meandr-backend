@@ -9,21 +9,29 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.meandr.meandrDataServices.config.MeandrConstants;
 import com.meandr.meandrDataServices.dto.CoordinateDto;
 import com.meandr.meandrDataServices.model.ScenicSpot;
+import com.meandr.meandrDataServices.model.Users;
+import com.meandr.meandrDataServices.security.CurrentUserResolver;
 import com.meandr.meandrDataServices.service.PlacesCacheService;
 import com.meandr.meandrDataServices.util.GooglePlacesTypeMapper;
+import com.meandr.meandrDataServices.util.KeywordUtil;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
+
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -49,10 +57,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCache;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  *
@@ -89,6 +100,25 @@ public class GoogleApiProxyController {
 
     private String geocodeUrl = "https://maps.googleapis.com/maps/api/geocode/json";
 
+    @Value("${app.admin-username:}")
+    private String adminUsername;
+
+    private final CurrentUserResolver currentUserResolver;
+
+    private void requireAdmin(String authHeader) {
+        Users caller = currentUserResolver.from(authHeader);
+        if (adminUsername.isBlank() || !adminUsername.equals(caller.getUsername())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    private final AtomicLong mysqlHits = new AtomicLong();
+    private final AtomicLong googleTextCalls = new AtomicLong();
+    private final AtomicLong googleNearbyCalls = new AtomicLong();
+    private final AtomicLong photoCacheHits = new AtomicLong();
+    private final AtomicLong photoGoogleFetches = new AtomicLong();
+    private final long startedAt = System.currentTimeMillis();
+
     @Autowired
     private CacheManager cacheManager;
 
@@ -106,69 +136,33 @@ public class GoogleApiProxyController {
         return String.format("%.2f|%.2f|%.0f|%s|%s", gridLat, gridLng, radius, types, kw);
     }
 
-    @Operation(summary = "Geocode a place name or address to lat/lng coordinates")
-    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(mediaType = "application/json", schema = @Schema(implementation = Map.class), examples = @ExampleObject(name = "Geocode Example", value = """
-            {
-              "address": "Asheville, NC"
-            }""")))
-    @PostMapping("/geocode")
-    public ResponseEntity<CoordinateDto> geocode(@RequestBody Map<String, String> requestBody) {
-        String address = requestBody.get("address");
-        if (address == null || address.isBlank()) {
-            return ResponseEntity.badRequest().build();
-        }
-
-        String url = geocodeUrl + "?address="
-                + java.net.URLEncoder.encode(address, java.nio.charset.StandardCharsets.UTF_8)
-                + "&key=" + apiKey;
-
-        try {
-            JsonNode response = restTemplate.getForObject(url, JsonNode.class);
-
-            if (response != null && response.has("results") && response.get("results").size() > 0) {
-                JsonNode location = response.get("results").get(0)
-                        .path("geometry")
-                        .path("location");
-
-                double lat = location.path("lat").asDouble();
-                double lng = location.path("lng").asDouble();
-
-                log.info("Geocoded '{}' to {},{}", address, lat, lng);
-                return ResponseEntity.ok(new CoordinateDto(lat, lng));
-            }
-
-            log.warn("No geocode results for address: {}", address);
-            return ResponseEntity.notFound().build();
-
-        } catch (Exception e) {
-            log.error("Geocoding error for '{}': {}", address, e.getMessage());
-            return ResponseEntity.status(500).build();
-        }
-    }
-
     @GetMapping("/cache/stats")
-    public ResponseEntity<Map<String, Object>> cacheStats() {
+    public ResponseEntity<Map<String, Object>> cacheStats(
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        requireAdmin(authHeader);
         CaffeineCache cache = (CaffeineCache) cacheManager.getCache("scenicSpots");
         var stats = cache.getNativeCache().stats();
-        return ResponseEntity.ok(Map.of(
-                "hitRate", stats.hitRate(),
-                "hitCount", stats.hitCount(),
-                "missCount", stats.missCount(),
-                "size", cache.getNativeCache().estimatedSize()));
-    }
 
-    @Operation(summary = "searchText for places")
-    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(mediaType = "application/json", schema = @Schema(implementation = Map.class), examples = @ExampleObject(name = "Complex Search Example", value = """
-            {
-              "textQuery": "fishing hole",
-              "includedType": "park",
-              "locationBias": {
-                "circle": {
-                  "center": { "latitude": 40.7128, "longitude": -74.0060 },
-                  "radius": 5000.0
-                }
-              }
-            }""")))
+        long memHits = stats.hitCount();
+        long mysql = mysqlHits.get();
+        long text = googleTextCalls.get();
+        long nearby = googleNearbyCalls.get();
+        long google = text + nearby;
+        long lookups = memHits + mysql + google;
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("uptimeMinutes", (System.currentTimeMillis() - startedAt) / 60000);
+        out.put("memoryHits", memHits);
+        out.put("memoryMisses", stats.missCount());
+        out.put("memoryEntries", cache.getNativeCache().estimatedSize());
+        out.put("mysqlHits", mysql);
+        out.put("googleTextSearchCalls", text);
+        out.put("googleNearbyCalls", nearby);
+        out.put("percentAnsweredWithoutGoogle", lookups == 0 ? null : Math.round(100.0 * (memHits + mysql) / lookups));
+        out.put("photoCacheHits", photoCacheHits.get());
+        out.put("photoGoogleFetches", photoGoogleFetches.get());
+        return ResponseEntity.ok(out);
+    }
 
     @Cacheable(value = "scenicSpots", key = "#root.target.cacheKey(#lat, #lng, #radius, #googleTypes, #keyword)")
     public List<ScenicSpot> searchTextScenic(double lat, double lng, int radius, String keyword,
@@ -180,10 +174,13 @@ public class GoogleApiProxyController {
             List<ScenicSpot> cached = placesCacheService.findByPlaceIds(cachedIds);
             if (!cached.isEmpty()) {
                 log.info("Keyword search cache hit: {} spots for keyword={}", cached.size(), keyword);
+                mysqlHits.incrementAndGet();
                 return cached;
             }
         }
         log.info("MySQL cache miss — calling Google Places searchText near ({},{}) keyword={}", lat, lng, keyword);
+
+        googleTextCalls.incrementAndGet();
 
         Map<String, Object> requestBody = new HashMap<>();
         requestBody.put("textQuery", keyword);
@@ -232,61 +229,6 @@ public class GoogleApiProxyController {
         }
     }
 
-    @Operation(summary = "searchNearby for places")
-    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(mediaType = "application/json", schema = @Schema(implementation = Map.class), examples = @ExampleObject(name = "Complex Search Example", value = """
-            {
-              "includedTypes": ["park", "tourist_attraction", "museum"],
-              "maxResultCount": 10,
-              "locationRestriction": {
-                "circle": {
-                  "center": {
-                    "latitude": 34.0522,
-                    "longitude": -118.2437
-                  },
-                  "radius": 5000.0
-                }
-              }
-            }""")))
-
-    @Retryable(retryFor = {
-        org.springframework.web.client.HttpStatusCodeException.class}, maxAttempts = 3, backoff = @Backoff(delay = 2000) // This
-    // is
-    // your
-    // "Thread.sleep(2000)"
-    )
-
-    @PostMapping("/searchNearby")
-    public ResponseEntity<String> searchNearby(@RequestBody Map<String, Object> requestBody) {
-        // 1. Use the NEW Nearby Search endpoint
-
-        // 2. Set up the Headers
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.set("X-Goog-Api-Key", apiKey);
-        // The FieldMask is REQUIRED. This defines what data you get back.
-        headers.set("X-Goog-FieldMask", FIELD_MASK_FIELDS);
-
-        requestBody.put("rankPreference", "POPULARITY");
-
-        // 3. Prepare the Request Entity (Body + Headers)
-        // Note: We pass the requestBody directly because it already contains your
-        // includedTypes, excludedTypes, and locationRestriction.
-        HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
-
-        try {
-            // 4. Use exchange() to perform a POST request
-            ResponseEntity<String> response = restTemplate.exchange(placesSearchNearbyUrl,
-                    HttpMethod.POST,
-                    entity,
-                    String.class);
-
-            return ResponseEntity.ok(response.getBody());
-        } catch (RestClientException e) {
-            log.error("Error calling Google Places API: " + e.getMessage());
-            return ResponseEntity.status(500).body("Error: " + e.getMessage());
-        }
-    }
-
     @GetMapping("/rest-stop/nearby")
     public ResponseEntity<List<Map<String, Object>>> restStopNearby(
             @RequestParam double lat,
@@ -297,7 +239,7 @@ public class GoogleApiProxyController {
         List<String> includedTypes = switch (category) {
             case "food" ->
                 List.of("restaurant", "cafe", "bar", "bakery", "brewery", "winery",
-                "beer_garden", "farmers_market", "night_club", "meal_takeaway", "convenience_store");
+                        "beer_garden", "farmers_market", "night_club", "meal_takeaway", "convenience_store");
             case "fuel" ->
                 List.of("gas_station");
             case "lodging" ->
@@ -308,9 +250,9 @@ public class GoogleApiProxyController {
                 List.of("electric_vehicle_charging_station");
             default ->
                 List.of("restaurant", "cafe", "bar", "bakery", "brewery", "winery",
-                "beer_garden", "farmers_market", "night_club", "meal_takeaway",
-                "gas_station", "lodging", "convenience_store", "rest_stop",
-                "electric_vehicle_charging_station", "ev_charging", "campground", "rv_park");
+                        "beer_garden", "farmers_market", "night_club", "meal_takeaway",
+                        "gas_station", "lodging", "convenience_store", "rest_stop",
+                        "electric_vehicle_charging_station", "ev_charging", "campground", "rv_park");
         };
 
         String cacheCategoryKey = "category:" + category;
@@ -319,10 +261,12 @@ public class GoogleApiProxyController {
             List<ScenicSpot> cachedSpots = placesCacheService.findByPlaceIds(cachedIds);
             if (!cachedSpots.isEmpty()) {
                 log.info("rest-stop cache hit: {} spots for {} near ({},{})", cachedSpots.size(), category, lat, lng);
+                mysqlHits.incrementAndGet();
                 return ResponseEntity.ok(cachedSpots.stream().map(this::scenicSpotToMap).collect(Collectors.toList()));
             }
         }
         log.info("rest-stop cache miss for {} near ({},{})", category, lat, lng);
+        googleNearbyCalls.incrementAndGet();
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -431,7 +375,8 @@ public class GoogleApiProxyController {
         int requestedRadius = request.containsKey("radius") ? ((Number) request.get("radius")).intValue() : 40000;
         int radius = Math.min(requestedRadius, 40000);
         List<String> entityPreferences = (List<String>) request.getOrDefault("entityPreferences", new ArrayList<>());
-        List<String> includeKeywords = (List<String>) request.getOrDefault("includeKeywords", new ArrayList<>());
+        List<String> includeKeywords = KeywordUtil.sanitize((List<String>) request.get("includeKeywords"),
+                KeywordUtil.MAX_INCLUDE_KEYWORDS);
 
         List<Map<String, Object>> results = new ArrayList<>();
         Set<String> seenIds = new HashSet<>();
@@ -463,6 +408,7 @@ public class GoogleApiProxyController {
 
                 HttpEntity<Map<String, Object>> nearbyEntity = new HttpEntity<>(nearbyBody, nearbyHeaders);
                 try {
+                    googleNearbyCalls.incrementAndGet();
                     ResponseEntity<String> nearbyResponse = restTemplate.exchange(placesSearchNearbyUrl,
                             HttpMethod.POST, nearbyEntity, String.class);
                     for (JsonNode place : mapper.readTree(nearbyResponse.getBody()).path("places")) {
@@ -494,6 +440,7 @@ public class GoogleApiProxyController {
 
                 HttpEntity<Map<String, Object>> textEntity = new HttpEntity<>(textBody, textHeaders);
                 try {
+                    googleTextCalls.incrementAndGet();
                     ResponseEntity<String> textResponse = restTemplate.exchange(placesSearchTextUrl, HttpMethod.POST,
                             textEntity, String.class);
                     for (JsonNode place : mapper.readTree(textResponse.getBody()).path("places")) {
@@ -528,8 +475,10 @@ public class GoogleApiProxyController {
         double lng = ((Number) request.get("lng")).doubleValue();
         int requestedRadius = ((Number) request.get("radius")).intValue();
         int radius = Math.min(requestedRadius, 50000); // cap at 50km regardless of client input
-        List<String> includeKeywords = (List<String>) request.getOrDefault("includeKeywords", new ArrayList<>());
-        List<String> excludeKeywords = (List<String>) request.getOrDefault("excludeKeywords", new ArrayList<>());
+        List<String> includeKeywords = KeywordUtil.sanitize((List<String>) request.get("includeKeywords"),
+                KeywordUtil.MAX_INCLUDE_KEYWORDS);
+        List<String> excludeKeywords = KeywordUtil.sanitize((List<String>) request.get("excludeKeywords"),
+                KeywordUtil.MAX_EXCLUDE_KEYWORDS);
 
         log.info("Open search request: includeKeywords={}", includeKeywords);
 
@@ -548,8 +497,8 @@ public class GoogleApiProxyController {
 
                 boolean excluded = excludeKeywords.stream()
                         .anyMatch(ex -> spot.getName().toLowerCase().contains(ex.toLowerCase())
-                        || (spot.getEntityType() != null
-                        && spot.getEntityType().toLowerCase().contains(ex.toLowerCase())));
+                                || (spot.getEntityType() != null
+                                        && spot.getEntityType().toLowerCase().contains(ex.toLowerCase())));
                 if (excluded) {
                     continue;
                 }
@@ -573,6 +522,7 @@ public class GoogleApiProxyController {
             byte[] cached = placesCacheService.findPhotoBytes(placeId, maxHeightPx);
             if (cached != null) {
                 log.info("Photo cache hit for placeId={}", placeId);
+                photoCacheHits.incrementAndGet();
                 return jpeg(cached);
             }
             Long failedAt = photoFailures.get(placeId);
@@ -610,7 +560,8 @@ public class GoogleApiProxyController {
             placesCacheService.savePhotoBytes(placeId, maxHeightPx, imageBytes);
         }
         MediaType type = response.getHeaders().getContentType() != null
-                ? response.getHeaders().getContentType() : MediaType.IMAGE_JPEG;
+                ? response.getHeaders().getContentType()
+                : MediaType.IMAGE_JPEG;
         return ResponseEntity.ok()
                 .contentType(type)
                 .cacheControl(CacheControl.maxAge(30, TimeUnit.DAYS))
@@ -625,9 +576,38 @@ public class GoogleApiProxyController {
     }
 
     private ResponseEntity<byte[]> fetchPhotoFromGoogle(String photoName, int maxHeightPx) {
+        photoGoogleFetches.incrementAndGet();
+        // Step 1: ask Places for the image address instead of following the redirect.
         String url = "https://places.googleapis.com/v1/" + photoName
-                + "/media?maxHeightPx=" + maxHeightPx + "&key=" + apiKey;
-        return restTemplate.getForEntity(url, byte[].class);
+                + "/media?maxHeightPx=" + maxHeightPx + "&skipHttpRedirect=true";
+        HttpHeaders keyHeaders = new HttpHeaders();
+        keyHeaders.set("X-Goog-Api-Key", apiKey); // header, not query string, so it can't leak into URLs or logs
+        ResponseEntity<Map> meta = restTemplate.exchange(
+                url, HttpMethod.GET, new HttpEntity<>(keyHeaders), Map.class);
+
+        Object uri = meta.getBody() == null ? null : meta.getBody().get("photoUri");
+        if (!(uri instanceof String photoUri) || !isGoogleImageHost(photoUri)) {
+            throw HttpClientErrorException.create(HttpStatus.NOT_FOUND, "No usable photoUri",
+                    new HttpHeaders(), new byte[0], null);
+        }
+
+        // Step 2: download the image with no API key and a normal User-Agent.
+        HttpHeaders imgHeaders = new HttpHeaders();
+        imgHeaders.set(HttpHeaders.USER_AGENT, "Mozilla/5.0 (compatible; MeandrServer/1.0)");
+        imgHeaders.setAccept(List.of(MediaType.IMAGE_JPEG, MediaType.ALL));
+        return restTemplate.exchange(URI.create(photoUri), HttpMethod.GET,
+                new HttpEntity<>(imgHeaders), byte[].class);
+    }
+
+    private static boolean isGoogleImageHost(String photoUri) {
+        try {
+            URI u = URI.create(photoUri);
+            String host = u.getHost();
+            return "https".equals(u.getScheme()) && host != null
+                    && (host.endsWith(".googleusercontent.com") || host.endsWith(".ggpht.com"));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     private String fetchFreshPhotoName(String placeId) {
@@ -640,14 +620,13 @@ public class GoogleApiProxyController {
                     HttpMethod.GET, new HttpEntity<>(headers), JsonNode.class);
             JsonNode photos = resp.getBody() == null ? null : resp.getBody().path("photos");
             return (photos != null && photos.isArray() && photos.size() > 0)
-                    ? photos.get(0).path("name").asText(null) : null;
+                    ? photos.get(0).path("name").asText(null)
+                    : null;
         } catch (Exception e) {
             log.warn("Could not refresh photo name for {}: {}", placeId, e.getMessage());
             return null;
         }
     }
-
-    
 
     private String extractPlaceId(String photoName) {
         // photoName looks like: places/PLACE_ID/photos/PHOTO_ID
@@ -664,7 +643,9 @@ public class GoogleApiProxyController {
     }
 
     @GetMapping("/test-arch")
-    public ResponseEntity<?> testArch() {
+    public ResponseEntity<?> testArch(
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        requireAdmin(authHeader);
         String url = "https://places.googleapis.com/v1/places:searchNearby";
 
         Map<String, Object> body = new HashMap<>();
@@ -693,10 +674,12 @@ public class GoogleApiProxyController {
         List<ScenicSpot> cached = placesCacheService.findNearby(lat, lng, (int) radius, entityTypes);
         if (!cached.isEmpty()) {
             log.info("MySQL cache hit: {} spots near ({},{})", cached.size(), lat, lng);
+            mysqlHits.incrementAndGet();
             return cached;
         }
 
         log.info("MySQL cache miss — calling Google Places API near ({},{})", lat, lng);
+        googleNearbyCalls.incrementAndGet();
 
         // --- Tier 2: Google Places API ---
         List<String> googleTypes = GooglePlacesTypeMapper.toGoogleTypes(entityTypes);
@@ -942,7 +925,7 @@ public class GoogleApiProxyController {
         double dLng = Math.toRadians(lng2 - lng1);
         double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
                 + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
-                * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+                        * Math.sin(dLng / 2) * Math.sin(dLng / 2);
         return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 }

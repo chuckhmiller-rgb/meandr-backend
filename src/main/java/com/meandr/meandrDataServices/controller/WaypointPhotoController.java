@@ -49,32 +49,26 @@ public class WaypointPhotoController {
 
     private final WaypointPhotoRepository waypointPhotoRepository;
     // private LocalDateTime takenAt;
-    
+
     private final CurrentUserResolver currentUserResolver;
 
-    @jakarta.annotation.PostConstruct
-    public void init() {
-        log.info("WaypointPhotoController loaded and ready");
-    }
+    private static final int MAX_IMAGE_BASE64_CHARS = 8_000_000; // roughly 6 MB of image
 
     @PostMapping
     public ResponseEntity<?> savePhoto(@RequestBody WaypointPhotoDto dto,
-            HttpServletRequest request) {
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
 
-        log.info("WaypointPhoto: received placeId={}, routeId={}, userId={}, userName={}, imageSize={}",
-                dto.getPlaceId(), dto.getRouteId(), dto.getUserId(), dto.getUserName(),
-                dto.getImageData() != null ? dto.getImageData().length() : 0);
+        Users caller = currentUserResolver.from(authHeader);
+
+        if (dto.getImageData() == null || dto.getImageData().length() > MAX_IMAGE_BASE64_CHARS) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Image missing or too large"));
+        }
         try {
             byte[] imageData = Base64.getDecoder().decode(dto.getImageData());
 
-            String userName = null;
-            if (request.getUserPrincipal() != null) {
-                userName = request.getUserPrincipal().getName();
-            }
-
             WaypointPhoto photo = WaypointPhoto.builder()
-                    .userId(dto.getUserId())
-                    .userName(dto.getUserName())
+                    .userId(caller.getId())
+                    .userName(caller.getUsername())
                     .routeId(dto.getRouteId())
                     .placeId(dto.getPlaceId())
                     .placeName(dto.getName())
@@ -85,10 +79,44 @@ public class WaypointPhotoController {
 
             waypointPhotoRepository.save(photo);
             return ResponseEntity.ok(Map.of("success", true, "id", photo.getId()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid image data"));
         } catch (Exception e) {
-            return ResponseEntity.status(500).body(Map.of("error", e.getMessage()));
+            log.error("Failed to save waypoint photo", e);
+            return ResponseEntity.status(500).body(Map.of("error", "Could not save photo"));
         }
     }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deletePhoto(@PathVariable Long id,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+
+        Users caller = currentUserResolver.from(authHeader);
+        return waypointPhotoRepository.findById(id)
+                .filter(p -> caller.getId().equals(p.getUserId()))
+                .<ResponseEntity<?>>map(p -> {
+                    waypointPhotoRepository.delete(p);
+                    return ResponseEntity.ok(Map.of("success", true));
+                })
+                .orElse(ResponseEntity.notFound().build()); // same answer for "not yours" and "doesn't exist"
+    }
+
+    @DeleteMapping("/place/{placeId}")
+    public ResponseEntity<?> deleteAllForPlace(@PathVariable String placeId,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+
+        Users caller = currentUserResolver.from(authHeader);
+        List<WaypointPhoto> photos = waypointPhotoRepository.findByPlaceIdAndUserId(placeId, caller.getId());
+        waypointPhotoRepository.deleteAll(photos);
+        return ResponseEntity.ok(Map.of("success", true, "deleted", photos.size()));
+    }
+
+    @jakarta.annotation.PostConstruct
+    public void init() {
+        log.info("WaypointPhotoController loaded and ready");
+    }
+
+    
 
     @GetMapping("/{placeId}")
     public ResponseEntity<?> getPhotos(
@@ -111,21 +139,7 @@ public class WaypointPhotoController {
         return ResponseEntity.ok(result);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> deletePhoto(@PathVariable Long id) {
-        if (!waypointPhotoRepository.existsById(id)) {
-            return ResponseEntity.notFound().build();
-        }
-        waypointPhotoRepository.deleteById(id);
-        return ResponseEntity.ok(Map.of("success", true));
-    }
-
-    @DeleteMapping("/place/{placeId}")
-    public ResponseEntity<?> deleteAllForPlace(@PathVariable String placeId, @RequestParam Long userId) {
-        List<WaypointPhoto> photos = waypointPhotoRepository.findByPlaceIdAndUserId(placeId, userId);
-        waypointPhotoRepository.deleteAll(photos);
-        return ResponseEntity.ok(Map.of("success", true, "deleted", photos.size()));
-    }
+   
 
     @GetMapping("/count/{placeId}")
     public ResponseEntity<?> countPhotos(
