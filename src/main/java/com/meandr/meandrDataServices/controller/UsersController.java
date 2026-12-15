@@ -3,7 +3,6 @@ package com.meandr.meandrDataServices.controller;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-
 import org.springframework.http.MediaType;
 
 import com.meandr.meandrDataServices.dto.UserPublicDto;
@@ -14,6 +13,7 @@ import com.meandr.meandrDataServices.model.Users;
 import com.meandr.meandrDataServices.preferences.PreferenceTier;
 import com.meandr.meandrDataServices.repository.UsersRepository;
 import com.meandr.meandrDataServices.security.JwtUtil;
+import com.meandr.meandrDataServices.service.AccountService;
 import com.meandr.meandrDataServices.service.EmailVerificationService;
 import com.meandr.meandrDataServices.service.EntityPreferenceService;
 import com.meandr.meandrDataServices.service.UsersService;
@@ -49,7 +49,7 @@ public class UsersController {
     private final UsersRepository userRepository;
     private final EmailVerificationService emailVerificationService;
     private final EntityPreferenceService entityPreferenceService;
-    
+
     private final PasswordEncoder passwordEncoder;
 
     private final ObjectMapper objectMapper;
@@ -57,6 +57,8 @@ public class UsersController {
     private Patcher patcher;
     @Autowired
     private JwtUtil jwtUtil;
+    @Autowired
+    private AccountService accountService;
 
     /*
      * @GetMapping("/getAllUsers")
@@ -134,8 +136,8 @@ public class UsersController {
         entityPreferenceService.savePreferences(user.getId(), entries);
         return ResponseEntity.ok().build();
     }
-    
-        @PostMapping("/{userName}/change-email")
+
+    @PostMapping("/{userName}/change-email")
     public ResponseEntity<Map<String, String>> requestEmailChange(
             @PathVariable String userName,
             @RequestHeader(value = "Authorization", required = false) String authHeader,
@@ -239,6 +241,23 @@ public class UsersController {
         String token = authHeader.replace("Bearer ", "");
         String username = jwtUtil.extractUsername(token);
         return ResponseEntity.ok(UserSelfDto.from(userService.getApplicationUserByUsername(username)));
+    }
+
+    @DeleteMapping("/me")
+    public ResponseEntity<?> deleteMyAccount(@RequestHeader("Authorization") String authHeader,
+            @RequestBody Map<String, String> body) {
+        String token = authHeader.replace("Bearer ", "");
+        String username = jwtUtil.extractUsername(token);
+        Users user = userService.getApplicationUserByUsername(username);
+
+        String password = body == null ? null : body.get("password");
+        if (password == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "That password isn't correct."));
+        }
+
+        accountService.cancelBilling(user);
+        accountService.deleteAccount(user);
+        return ResponseEntity.ok(Map.of("message", "Account deleted."));
     }
 
     @GetMapping("/{userName}/preferences")
