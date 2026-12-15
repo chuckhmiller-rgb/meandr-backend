@@ -70,7 +70,7 @@ public class AuthController {
                     "email", user.getEmail() != null ? user.getEmail() : "",
                     "displayName", user.getDisplayName() != null ? user.getDisplayName() : "",
                     "avatarUrl", user.getAvatarUrl() != null ? user.getAvatarUrl() : "",
-                    "tier", user.getTier() != null ? user.getTier() : "registered"
+                    "tier", com.meandr.meandrDataServices.security.TierPolicy.effectiveTier(user)
             ));
 
         } catch (RuntimeException e) {

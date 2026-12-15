@@ -132,7 +132,7 @@ public class RouteBeautifierController {
             beautifyRateLimiter.checkGuest(httpRequest.getRemoteAddr());
         }
         log.debug("Beautify caller={} remoteAddr={}", caller == null ? "guest" : caller.getUsername(), httpRequest.getRemoteAddr());
-        int tierCap = tierPolicy.maxBeautifyStops(caller != null ? caller.getTier() : null);
+        int tierCap = tierPolicy.maxBeautifyStops(caller);
         int effectiveMaxStops = request.getMaxStops() != null
                 ? Math.min(tierCap, Math.max(request.getMaxStops(), 0))
                 : tierCap;

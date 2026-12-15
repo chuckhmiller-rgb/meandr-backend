@@ -105,6 +105,15 @@ public class Users {
 
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
+    
+    @Column(name = "premium_until")
+    private LocalDateTime premiumUntil;          // UTC; premium while this is in the future
+
+    @Column(name = "stripe_customer_id", length = 64)
+    private String stripeCustomerId;
+
+    @Column(name = "stripe_subscription_id", length = 64)
+    private String stripeSubscriptionId;
 
     // Lifecycle callbacks (alternative to database defaults)
     @PrePersist

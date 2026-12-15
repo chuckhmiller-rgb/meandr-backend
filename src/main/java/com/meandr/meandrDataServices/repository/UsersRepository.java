@@ -27,6 +27,8 @@ public interface UsersRepository extends JpaRepository<Users, Long> {
 
     boolean existsByUsernameIgnoreCase(String username);
 
+    java.util.Optional<Users> findByStripeCustomerId(String stripeCustomerId);
+
     Optional<Users> findByEmail(String email);
 
 }

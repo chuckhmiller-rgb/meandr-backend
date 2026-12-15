@@ -1,7 +1,9 @@
 package com.meandr.meandrDataServices.dto;
 
 import com.meandr.meandrDataServices.model.Users;
+import com.meandr.meandrDataServices.security.TierPolicy;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -23,6 +25,8 @@ public class UserSelfDto {
     private final String navigationApp;
     private final String navigationVoice;
     private final String tier;
+    private final String premiumUntil;        // ISO-8601 in UTC (ends with Z), or null
+    private final boolean canManageBilling;   // true once the user has paid through Stripe
     private final LocalDateTime createdAt;
 
     public static UserSelfDto from(Users u) {
@@ -40,7 +44,10 @@ public class UserSelfDto {
                 .bio(u.getBio())
                 .navigationApp(u.getNavigationApp())
                 .navigationVoice(u.getNavigationVoice())
-                .tier(u.getTier())
+                .tier(com.meandr.meandrDataServices.security.TierPolicy.effectiveTier(u))
+                .premiumUntil(u.getPremiumUntil() == null ? null
+                        : u.getPremiumUntil().toInstant(ZoneOffset.UTC).toString())
+                .canManageBilling(u.getStripeCustomerId() != null && !u.getStripeCustomerId().isBlank())
                 .createdAt(u.getCreatedAt())
                 .build();
     }
