@@ -6,3 +6,5 @@ target
 /config/
 target/
 logs/
+logs/
+set_meandr_env.sh
