@@ -8,3 +8,5 @@ target/
 logs/
 logs/
 set_meandr_env.sh
+*.p12
+target/
