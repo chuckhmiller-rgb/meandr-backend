@@ -186,8 +186,69 @@ public class UsersController {
         Users user = userRepository.findByUsername(userName)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         patcher.applyPatch(user, allowed);
+        if (updates.containsKey("vehicleRangeMiles")) {
+            user.setVehicleRangeMiles(parseVehicleRange(updates.get("vehicleRangeMiles")));
+        }
+        if (updates.containsKey("chargerType")) {
+            user.setChargerType(parseChargerType(updates.get("chargerType")));
+        }
+        if (updates.containsKey("adapterTypes")) {
+            user.setAdapterTypes(parseAdapterTypes(updates.get("adapterTypes")));
+        }
         userRepository.save(user);
         return ResponseEntity.ok(UserSelfDto.from(user));
+    }
+
+    private static final Set<String> CHARGER_TYPES = Set.of("NACS", "CCS", "CHADEMO", "J1772");
+
+    // Blank clears it. Anything else must be a whole number of miles in a believable range.
+    private static Integer parseVehicleRange(Object raw) {
+        if (raw == null || raw.toString().isBlank()) {
+            return null;
+        }
+        int miles;
+        try {
+            miles = raw instanceof Number n ? n.intValue() : Integer.parseInt(raw.toString().trim());
+        } catch (NumberFormatException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vehicle range must be a number of miles.");
+        }
+        if (miles < 20 || miles > 700) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vehicle range must be between 20 and 700 miles.");
+        }
+        return miles;
+    }
+
+    // Accepts "CCS,J1772" (or a JSON list); keeps only known types, drops duplicates, null when empty.
+    private static String parseAdapterTypes(Object raw) {
+        if (raw == null || raw.toString().isBlank()) {
+            return null;
+        }
+        List<String> parts = raw instanceof List<?> l
+                ? l.stream().map(String::valueOf).toList()
+                : List.of(raw.toString().split(","));
+        java.util.LinkedHashSet<String> clean = new java.util.LinkedHashSet<>();
+        for (String p : parts) {
+            String t = p.trim().toUpperCase();
+            if (t.isEmpty()) {
+                continue;
+            }
+            if (!CHARGER_TYPES.contains(t)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown adapter type.");
+            }
+            clean.add(t);
+        }
+        return clean.isEmpty() ? null : String.join(",", clean);
+    }
+
+    private static String parseChargerType(Object raw) {
+        if (raw == null || raw.toString().isBlank()) {
+            return null;
+        }
+        String type = raw.toString().trim().toUpperCase();
+        if (!CHARGER_TYPES.contains(type)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown charger type.");
+        }
+        return type;
     }
 
     private static final Set<String> SETTING_KEYS = Set.of(

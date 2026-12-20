@@ -18,6 +18,12 @@ public interface UserRouteRepository extends JpaRepository<UserRoute, Long> {
 
     List<UserRoute> findByUserNameAndIsSavedFalseOrderByCreatedAtDesc(String userName);
 
+    /** Saved routes the user can still see (soft-deleted ones don't count toward the tier limit). */
+    long countByUserNameAndIsSavedTrueAndDeletedFalse(String userName);
+
+    /** Saved routes for the library list. Routes are hard-deleted now; this only hides rows soft-deleted before that change. */
+    List<UserRoute> findByUserNameAndIsSavedTrueAndDeletedFalseOrderByCreatedAtDesc(String userName);
+
     List<UserRoute> findByUserNameAndDeletedFalseOrderByCreatedAtDesc(String userName);
 
     //List<UserRoute> findByUsernameAndDeletedFalse(String userName);

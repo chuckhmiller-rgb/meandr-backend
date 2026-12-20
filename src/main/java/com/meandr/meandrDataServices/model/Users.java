@@ -37,6 +37,17 @@ public class Users {
     @Column(name = "navigation_voice", length = 100)
     private String navigationVoice;
 
+    /** EV profile: how far the car goes on a full charge, and which plug it uses (NACS, CCS, CHADEMO, J1772). */
+    @Column(name = "vehicle_range_miles")
+    private Integer vehicleRangeMiles;
+
+    @Column(name = "charger_type", length = 20)
+    private String chargerType;
+
+    /** Comma-separated plug types the driver has adapters for, e.g. "CCS,J1772". */
+    @Column(name = "adapter_types", length = 60)
+    private String adapterTypes;
+
     @Column(name = "username", length = 50, nullable = false, unique = true)
     private String username;
 

@@ -592,12 +592,13 @@ public class RouteBeautifierService {
         return path.get(path.size() - 1);
     }
 
-    /**
-     * Fetch route details with self-healing that removes problematic waypoints.
-     * Google Directions API hard limit: 23 intermediate waypoints (+ origin +
-     * dest = 25 total). Self-healing removes lowest-scoring waypoint on
-     * rejection, not highest-detour.
-     */
+    /* Fetch route details with self-healing that removes problematic waypoints.
+     Google accepts up to 25 intermediate waypoints. Meandr caps routes at 23
+     (TierPolicy.MAX_NAVIGABLE_STOPS) so Mapbox navigation, which takes 25
+     coordinates including origin and destination, can always run them.
+     Self-healing removes the lowest-scoring waypoint on rejection, not the
+     highest-detour one. */
+     
     private RoutingResultWithWaypoints fetchBeautifiedPathDetails(
             LatLng origin,
             LatLng dest,

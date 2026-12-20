@@ -15,8 +15,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RouteCleanupService {
 
-    public static final int MAX_RECENT_PER_USER = 30;
-
     private final UserRouteRepository userRouteRepository;
     private final RouteRatingRepository routeRatingRepository;
 
@@ -40,11 +38,11 @@ public class RouteCleanupService {
         return deleteRoutes(userRouteRepository.findOwnerlessUnsavedBefore(LocalDateTime.now().minusDays(1)));
     }
 
-    /** Keeps a user's newest MAX_RECENT_PER_USER unsaved routes. Saved routes are never touched. */
+    /** Keeps a user's newest {@code keep} unsaved routes, dropping the oldest. Saved routes are never touched. */
     @Transactional
-    public int trimRecent(String userName) {
+    public int trimRecent(String userName, int keep) {
         List<UserRoute> recent = userRouteRepository.findByUserNameAndIsSavedFalseOrderByCreatedAtDesc(userName);
-        if (recent.size() <= MAX_RECENT_PER_USER) return 0;
-        return deleteRoutes(new ArrayList<>(recent.subList(MAX_RECENT_PER_USER, recent.size())));
+        if (recent.size() <= keep) return 0;
+        return deleteRoutes(new ArrayList<>(recent.subList(keep, recent.size())));
     }
 }

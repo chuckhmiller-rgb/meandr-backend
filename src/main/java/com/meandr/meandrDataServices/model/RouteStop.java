@@ -69,6 +69,10 @@ public class RouteStop {
 
     @Column(name = "is_rest_zone_addition")
     private Boolean isRestZoneAddition;
+
+    /** Null for main-route stops. Otherwise the overlay this stop belongs to: ev_charging, fuel, lodging, food, rv_park. */
+    @Column(name = "overlay_kind", length = 20)
+    private String overlayKind;
     
     @Column(name = "score")
     private Double score;

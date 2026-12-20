@@ -229,6 +229,59 @@ public class GoogleApiProxyController {
         }
     }
 
+    /**
+     * Builds the charging overlay for a route: chargers spaced along the polyline, ordered by distance from
+     * the start. Premium only (it makes many nearby searches). Range and plug default to the caller's profile.
+     */
+    @PostMapping("/ev-overlay")
+    public ResponseEntity<?> evOverlay(
+            @RequestBody Map<String, Object> body,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+
+        Users caller = currentUserResolver.from(authHeader);
+        if (!"premium".equals(com.meandr.meandrDataServices.security.TierPolicy.effectiveTier(caller))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                    "error", "PREMIUM_REQUIRED",
+                    "message", "The charging overlay is a premium feature."));
+        }
+
+        Object polylineRaw = body.get("polyline");
+        if (!(polylineRaw instanceof String polyline) || polyline.isBlank() || polyline.length() > 400_000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A route polyline is required.");
+        }
+
+        double rangeMiles = body.get("rangeMiles") instanceof Number n ? n.doubleValue()
+                : (caller.getVehicleRangeMiles() != null ? caller.getVehicleRangeMiles() : 200);
+        rangeMiles = Math.max(20, Math.min(700, rangeMiles));
+
+        String chargerType = body.get("chargerType") instanceof String t && !t.isBlank() ? t : caller.getChargerType();
+
+        String adapterCsv = body.get("adapterTypes") instanceof String a ? a : caller.getAdapterTypes();
+        Set<String> adapters = new HashSet<>();
+        if (adapterCsv != null) {
+            for (String t : adapterCsv.split(",")) {
+                if (!t.isBlank()) {
+                    adapters.add(t.trim().toUpperCase());
+                }
+            }
+        }
+
+        List<com.google.maps.model.LatLng> route;
+        try {
+            route = com.google.maps.internal.PolylineEncoding.decode(polyline);
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not read the route polyline.");
+        }
+
+        Map<String, Object> plan = com.meandr.meandrDataServices.service.EvOverlayPlanner.plan(
+                route, rangeMiles, chargerType, adapters,
+                (lat, lng, radius) -> {
+                    ResponseEntity<List<Map<String, Object>>> res = restStopNearby(lat, lng, radius, "ev_charging");
+                    return res.getBody() == null ? List.<Map<String, Object>>of() : res.getBody();
+                });
+        return ResponseEntity.ok(plan);
+    }
+
     @GetMapping("/rest-stop/nearby")
     public ResponseEntity<List<Map<String, Object>>> restStopNearby(
             @RequestParam double lat,

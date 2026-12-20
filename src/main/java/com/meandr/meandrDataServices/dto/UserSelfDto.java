@@ -24,6 +24,9 @@ public class UserSelfDto {
     private final String bio;
     private final String navigationApp;
     private final String navigationVoice;
+    private final Integer vehicleRangeMiles;
+    private final String chargerType;
+    private final String adapterTypes;
     private final String tier;
     private final String premiumUntil;        // ISO-8601 in UTC (ends with Z), or null
     private final boolean canManageBilling;   // true once the user has paid through Stripe
@@ -44,6 +47,9 @@ public class UserSelfDto {
                 .bio(u.getBio())
                 .navigationApp(u.getNavigationApp())
                 .navigationVoice(u.getNavigationVoice())
+                .vehicleRangeMiles(u.getVehicleRangeMiles())
+                .chargerType(u.getChargerType())
+                .adapterTypes(u.getAdapterTypes())
                 .tier(com.meandr.meandrDataServices.security.TierPolicy.effectiveTier(u))
                 .premiumUntil(u.getPremiumUntil() == null ? null
                         : u.getPremiumUntil().toInstant(ZoneOffset.UTC).toString())

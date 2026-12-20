@@ -12,6 +12,8 @@ import com.meandr.meandrDataServices.model.UserRoute;
 import com.meandr.meandrDataServices.model.Users;
 import com.meandr.meandrDataServices.repository.UserRouteRepository;
 import com.meandr.meandrDataServices.security.CurrentUserResolver;
+import com.meandr.meandrDataServices.security.TierPolicy;
+import com.meandr.meandrDataServices.service.RouteCleanupService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +44,10 @@ public class UserRouteController {
 
     private final CurrentUserResolver currentUserResolver;
 
+    private final TierPolicy tierPolicy;
+
+    private final RouteCleanupService routeCleanupService;
+
     @Value("${app.sample-route-id}")
     private long sampleRouteId;
 
@@ -65,6 +71,19 @@ public class UserRouteController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         return route;
+    }
+
+    // Answers 403 with a machine-readable body when the caller is already at their tier's saved-route limit.
+    private ResponseEntity<Map<String, Object>> savedLimitResponse(Users caller) {
+        int cap = tierPolicy.maxSavedRoutes(caller);
+        long saved = userRouteRepository.countByUserNameAndIsSavedTrueAndDeletedFalse(caller.getUsername());
+        if (saved < cap) {
+            return null;
+        }
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                "error", "SAVED_ROUTE_LIMIT",
+                "limit", cap,
+                "message", "You've reached your limit of " + cap + " saved routes. Upgrade to save more."));
     }
 
     private static String defaultRouteName(String routeType, String origin, String destination) {
@@ -142,6 +161,7 @@ public class UserRouteController {
                         stop.setRating(s.getRating());
                         stop.setDistFromStart(s.getDistFromStart());
                         stop.setIsRestZoneAddition(s.getIsRestZoneAddition());
+                        stop.setOverlayKind(s.getOverlayKind());
                         stop.setIsManuallyAdded(s.getIsManuallyAdded());
                         stop.setReviewsTotal(s.getReviewsTotal());
                         stop.setOpeningHoursJson(s.getOpeningHoursJson());
@@ -160,6 +180,11 @@ public class UserRouteController {
 
         UserRoute saved = userRouteRepository.save(route);
         log.info("Saved route {} for user {}", saved.getId(), saved.getUserName());
+        // Rolling recent list: keep this tier's newest N unsaved routes, drop the oldest.
+        int dropped = routeCleanupService.trimRecent(caller.getUsername(), tierPolicy.maxRecentRoutes(caller));
+        if (dropped > 0) {
+            log.info("Dropped {} oldest recent route(s) for user {}", dropped, caller.getUsername());
+        }
         return ResponseEntity.ok(saved);
     }
 
@@ -203,7 +228,7 @@ public class UserRouteController {
     public ResponseEntity<?> getRoutes(@PathVariable String userName,
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
         requireSelf(authHeader, userName);
-        return ResponseEntity.ok(userRouteRepository.findByUserNameOrderByCreatedAtDesc(userName));
+        return ResponseEntity.ok(userRouteRepository.findByUserNameAndDeletedFalseOrderByCreatedAtDesc(userName));
     }
 
     // Get only saved routes
@@ -211,7 +236,7 @@ public class UserRouteController {
     public ResponseEntity<List<UserRoute>> getSavedRoutes(@PathVariable String userName,
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
         requireSelf(authHeader, userName);
-        return ResponseEntity.ok(userRouteRepository.findByUserNameAndIsSavedTrueOrderByCreatedAtDesc(userName));
+        return ResponseEntity.ok(userRouteRepository.findByUserNameAndIsSavedTrueAndDeletedFalseOrderByCreatedAtDesc(userName));
     }
 
     @GetMapping("/route/{id}")
@@ -223,11 +248,19 @@ public class UserRouteController {
     }
 
     @PatchMapping("/{id}/save")
-    public ResponseEntity<UserRoute> promoteToSaved(
+    public ResponseEntity<?> promoteToSaved(
             @PathVariable Long id,
             @RequestHeader(value = "Authorization", required = false) String authHeader,
             @RequestBody Map<String, String> body) {
-        UserRoute route = ownedRoute(id, currentUserResolver.from(authHeader));
+        Users caller = currentUserResolver.from(authHeader);
+        UserRoute route = ownedRoute(id, caller);
+        // Renaming a route that is already saved doesn't add to the count.
+        if (!Boolean.TRUE.equals(route.getIsSaved())) {
+            ResponseEntity<Map<String, Object>> over = savedLimitResponse(caller);
+            if (over != null) {
+                return over;
+            }
+        }
         route.setIsSaved(true);
         route.setExpiresAt(null);
         if (body.containsKey("routeName")) {
@@ -239,11 +272,16 @@ public class UserRouteController {
     // Make a second saved route from an existing one, with a new name.
     @PostMapping("/{id}/copy")
     @Transactional
-    public ResponseEntity<UserRoute> copyRoute(
+    public ResponseEntity<?> copyRoute(
             @PathVariable Long id,
             @RequestHeader(value = "Authorization", required = false) String authHeader,
             @RequestBody Map<String, String> body) {
-        UserRoute src = ownedRoute(id, currentUserResolver.from(authHeader));
+        Users caller = currentUserResolver.from(authHeader);
+        UserRoute src = ownedRoute(id, caller);
+        ResponseEntity<Map<String, Object>> over = savedLimitResponse(caller);
+        if (over != null) {
+            return over;
+        }
 
         String name = body.get("routeName");
         if (name == null || name.isBlank()) {
@@ -290,6 +328,7 @@ public class UserRouteController {
             c.setRating(s.getRating());
             c.setDistFromStart(s.getDistFromStart());
             c.setIsRestZoneAddition(s.getIsRestZoneAddition());
+            c.setOverlayKind(s.getOverlayKind());
             c.setIsManuallyAdded(s.getIsManuallyAdded());
             c.setReviewsTotal(s.getReviewsTotal());
             c.setOpeningHoursJson(s.getOpeningHoursJson());
@@ -312,9 +351,8 @@ public class UserRouteController {
             @PathVariable Long id,
             @RequestHeader(value = "Authorization", required = false) String authHeader) {
         UserRoute route = ownedRoute(id, currentUserResolver.from(authHeader));
-        route.setDeleted(true);
-        route.setDeletedAt(LocalDateTime.now());
-        userRouteRepository.save(route);
+        // Really delete it: ratings first, then the route (its stops go with it).
+        routeCleanupService.deleteRoutes(List.of(route));
         return ResponseEntity.ok(Map.of("success", true));
     }
 
@@ -393,6 +431,7 @@ public class UserRouteController {
                         stop.setRating(s.getRating());
                         stop.setDistFromStart(s.getDistFromStart());
                         stop.setIsRestZoneAddition(s.getIsRestZoneAddition());
+                        stop.setOverlayKind(s.getOverlayKind());
                         stop.setIsManuallyAdded(s.getIsManuallyAdded());
                         stop.setReviewsTotal(s.getReviewsTotal());
                         stop.setOpeningHoursJson(s.getOpeningHoursJson());

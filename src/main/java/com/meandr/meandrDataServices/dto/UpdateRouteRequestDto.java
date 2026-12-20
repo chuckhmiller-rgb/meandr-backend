@@ -44,6 +44,7 @@ public class UpdateRouteRequestDto {
         private String internationalPhoneNumber;
         private Double distFromStart;
         private Boolean isRestZoneAddition;
+        private String overlayKind;
         private Double score;
         private Boolean isManuallyAdded;
     }

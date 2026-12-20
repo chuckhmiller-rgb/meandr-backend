@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 @Component
 @ConfigurationProperties(prefix = "meandr.tiers")
 public class TierProperties {
-    private TierCaps guest      = new TierCaps(5,  5,  5,  0,  false, false, false);
-    private TierCaps registered = new TierCaps(10, 10, 10, 10, true,  false, true);
-    private TierCaps premium    = new TierCaps(-1, -1, 40, -1, true,  true,  true);
+    private TierCaps guest = new TierCaps(5, 5, 5, 0, 0, false, false, false);
+    private TierCaps registered = new TierCaps(10, 10, 10, 10, 10, true, false, true);
+    private TierCaps premium = new TierCaps(23, -1, 40, -1, 20, true, true, true);
 }
