@@ -192,6 +192,9 @@ public class UsersController {
         if (updates.containsKey("chargerType")) {
             user.setChargerType(parseChargerType(updates.get("chargerType")));
         }
+        if (updates.containsKey("rangeBufferPercent")) {
+            user.setRangeBufferPercent(parseBuffer(updates.get("rangeBufferPercent")));
+        }
         if (updates.containsKey("adapterTypes")) {
             user.setAdapterTypes(parseAdapterTypes(updates.get("adapterTypes")));
         }
@@ -238,6 +241,22 @@ public class UsersController {
             clean.add(t);
         }
         return clean.isEmpty() ? null : String.join(",", clean);
+    }
+
+    private static Integer parseBuffer(Object raw) {
+        if (raw == null || raw.toString().isBlank()) {
+            return null;
+        }
+        int pct;
+        try {
+            pct = raw instanceof Number n ? n.intValue() : Integer.parseInt(raw.toString().trim());
+        } catch (NumberFormatException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Range buffer must be a percentage.");
+        }
+        if (pct < 0 || pct > 50) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Range buffer must be between 0 and 50 percent.");
+        }
+        return pct;
     }
 
     private static String parseChargerType(Object raw) {

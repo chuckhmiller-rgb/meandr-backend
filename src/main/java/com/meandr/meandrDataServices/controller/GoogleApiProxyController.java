@@ -104,6 +104,7 @@ public class GoogleApiProxyController {
     private String adminUsername;
 
     private final CurrentUserResolver currentUserResolver;
+    private final com.meandr.meandrDataServices.service.BeautifyProgressService beautifyProgress;
 
     private void requireAdmin(String authHeader) {
         Users caller = currentUserResolver.from(authHeader);
@@ -254,6 +255,9 @@ public class GoogleApiProxyController {
                 : (caller.getVehicleRangeMiles() != null ? caller.getVehicleRangeMiles() : 200);
         rangeMiles = Math.max(20, Math.min(700, rangeMiles));
 
+        double bufferPercent = body.get("bufferPercent") instanceof Number b ? b.doubleValue()
+                : (caller.getRangeBufferPercent() != null ? caller.getRangeBufferPercent() : 15);
+
         String chargerType = body.get("chargerType") instanceof String t && !t.isBlank() ? t : caller.getChargerType();
 
         String adapterCsv = body.get("adapterTypes") instanceof String a ? a : caller.getAdapterTypes();
@@ -273,12 +277,17 @@ public class GoogleApiProxyController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not read the route polyline.");
         }
 
+        // The app polls /route/progress/{requestId} to draw a progress bar.
+        String requestId = body.get("requestId") instanceof String r && r.length() <= 64 ? r : null;
+        com.meandr.meandrDataServices.service.EvOverlayPlanner.Progress progress =
+                (phase, percent) -> beautifyProgress.update(requestId, phase, percent);
+
         Map<String, Object> plan = com.meandr.meandrDataServices.service.EvOverlayPlanner.plan(
-                route, rangeMiles, chargerType, adapters,
+                route, rangeMiles, bufferPercent, chargerType, adapters,
                 (lat, lng, radius) -> {
                     ResponseEntity<List<Map<String, Object>>> res = restStopNearby(lat, lng, radius, "ev_charging");
                     return res.getBody() == null ? List.<Map<String, Object>>of() : res.getBody();
-                });
+                }, progress);
         return ResponseEntity.ok(plan);
     }
 
@@ -296,7 +305,9 @@ public class GoogleApiProxyController {
             case "fuel" ->
                 List.of("gas_station");
             case "lodging" ->
-                List.of("lodging", "campground");
+                List.of("lodging");
+            case "campground" ->
+                List.of("campground");
             case "rv_park" ->
                 List.of("rv_park");
             case "ev_charging" ->
@@ -315,7 +326,12 @@ public class GoogleApiProxyController {
             if (!cachedSpots.isEmpty()) {
                 log.info("rest-stop cache hit: {} spots for {} near ({},{})", cachedSpots.size(), category, lat, lng);
                 mysqlHits.incrementAndGet();
-                return ResponseEntity.ok(cachedSpots.stream().map(this::scenicSpotToMap).collect(Collectors.toList()));
+                // The cached list can include text-search extras from beyond the circle, so apply the radius here too.
+                return ResponseEntity.ok(cachedSpots.stream().map(this::scenicSpotToMap)
+                        .filter(m -> distanceMeters(lat, lng,
+                                ((Number) m.get("lat")).doubleValue(),
+                                ((Number) m.get("lng")).doubleValue()) <= radius)
+                        .collect(Collectors.toList()));
             }
         }
         log.info("rest-stop cache miss for {} near ({},{})", category, lat, lng);

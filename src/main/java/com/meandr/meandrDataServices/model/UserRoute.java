@@ -5,6 +5,8 @@ import lombok.*;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.ArrayList;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 @Entity
 @Table(name = "user_routes")
@@ -111,7 +113,19 @@ public class UserRoute {
     @OneToMany(mappedBy = "route", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("stop_order ASC")
     @Builder.Default
+    @JsonIgnore
     private List<RouteStop> stops = new ArrayList<>();
+
+    /** The route's own stops. Overlay stops (charging, lodging...) are sent separately as overlayStops. */
+    @JsonProperty("stops")
+    public List<RouteStop> getMainStops() {
+        return stops.stream().filter(s -> s.getOverlayKind() == null).toList();
+    }
+
+    @JsonProperty("overlayStops")
+    public List<RouteStop> getOverlayStops() {
+        return stops.stream().filter(s -> s.getOverlayKind() != null).toList();
+    }
 
     @PrePersist
     public void prePersist() {

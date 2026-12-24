@@ -73,6 +73,11 @@ public class RouteStop {
     /** Null for main-route stops. Otherwise the overlay this stop belongs to: ev_charging, fuel, lodging, food, rv_park. */
     @Column(name = "overlay_kind", length = 20)
     private String overlayKind;
+
+    /** A blank kind means a main-route stop, the same as null. */
+    public void setOverlayKind(String kind) {
+        this.overlayKind = (kind == null || kind.isBlank()) ? null : kind.trim();
+    }
     
     @Column(name = "score")
     private Double score;

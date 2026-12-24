@@ -24,6 +24,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -217,7 +218,7 @@ public class UserRouteController {
                 .isSaved(r.getIsSaved())
                 .createdAt(r.getCreatedAt())
                 .expiresAt(r.getExpiresAt())
-                .stopCount(r.getStops() != null ? r.getStops().size() : 0)
+                .stopCount(r.getStops() != null ? (int) r.getStops().stream().filter(s -> s.getOverlayKind() == null).count() : 0)
                 .build())
                 .collect(Collectors.toList());
         return ResponseEntity.ok(summaries);
@@ -356,6 +357,60 @@ public class UserRouteController {
         return ResponseEntity.ok(Map.of("success", true));
     }
 
+    private static final Set<String> OVERLAY_KINDS = Set.of("ev_charging", "fuel", "lodging", "food", "rv_park");
+    private static final int MAX_OVERLAY_STOPS = 60;
+
+    /** Replaces this route's overlay stops of one kind (for example ev_charging). Premium only. */
+    @PutMapping("/{id}/overlay/{kind}")
+    @Transactional
+    public ResponseEntity<?> saveOverlay(
+            @PathVariable Long id,
+            @PathVariable String kind,
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody List<UpdateRouteRequestDto.StopDto> body) {
+
+        Users caller = currentUserResolver.from(authHeader);
+        UserRoute route = ownedRoute(id, caller);
+        if (!"premium".equals(TierPolicy.effectiveTier(caller))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                    "error", "PREMIUM_REQUIRED", "message", "Overlay stops are a premium feature."));
+        }
+        if (!OVERLAY_KINDS.contains(kind)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown overlay kind");
+        }
+        if (body == null || body.size() > MAX_OVERLAY_STOPS) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Too many overlay stops");
+        }
+
+        route.getStops().removeIf(s -> kind.equals(s.getOverlayKind()));
+        for (int i = 0; i < body.size(); i++) {
+            UpdateRouteRequestDto.StopDto s = body.get(i);
+            RouteStop stop = new RouteStop();
+            stop.setStopOrder(i);
+            stop.setRoute(route);
+            stop.setOverlayKind(kind);
+            stop.setPlaceId(s.getPlaceId());
+            stop.setPlaceName(s.getPlaceName());
+            stop.setPlaceLat(s.getPlaceLat());
+            stop.setPlaceLon(s.getPlaceLon());
+            stop.setPlaceAddress(s.getPlaceAddress());
+            stop.setEntityType(s.getEntityType());
+            stop.setDetourMins(s.getDetourMins());
+            stop.setRating(s.getRating());
+            stop.setDistFromStart(s.getDistFromStart());
+            stop.setReviewsTotal(s.getReviewsTotal());
+            stop.setOpeningHoursJson(s.getOpeningHoursJson());
+            stop.setEvChargeOptions(s.getEvChargeOptions());
+            stop.setUtcOffsetMinutes(s.getUtcOffsetMinutes());
+            stop.setGooglePhoto(s.getGooglePhoto());
+            stop.setNationalPhoneNumber(s.getNationalPhoneNumber());
+            stop.setInternationalPhoneNumber(s.getInternationalPhoneNumber());
+            route.getStops().add(stop);
+        }
+        userRouteRepository.save(route);
+        return ResponseEntity.ok(Map.of("saved", body.size()));
+    }
+
     @PatchMapping("/{id}/update-route")
     @Transactional
     public ResponseEntity<UserRoute> updateRoute(
@@ -413,7 +468,8 @@ public class UserRouteController {
             route.setRestStopCadence(body.getRestStopCadence());
         }
         // Replace stops
-        route.getStops().clear(); // orphanRemoval handles the deletes
+        // Replace the main stops only; overlay stops (charging etc.) are saved through /overlay/{kind}.
+        route.getStops().removeIf(s -> s.getOverlayKind() == null); // orphanRemoval handles the deletes
         if (body.getStops() != null) {
             List<RouteStop> newStops = IntStream.range(0, body.getStops().size())
                     .mapToObj(i -> {

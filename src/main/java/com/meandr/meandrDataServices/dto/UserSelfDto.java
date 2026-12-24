@@ -27,6 +27,7 @@ public class UserSelfDto {
     private final Integer vehicleRangeMiles;
     private final String chargerType;
     private final String adapterTypes;
+    private final Integer rangeBufferPercent;
     private final String tier;
     private final String premiumUntil;        // ISO-8601 in UTC (ends with Z), or null
     private final boolean canManageBilling;   // true once the user has paid through Stripe
@@ -50,6 +51,7 @@ public class UserSelfDto {
                 .vehicleRangeMiles(u.getVehicleRangeMiles())
                 .chargerType(u.getChargerType())
                 .adapterTypes(u.getAdapterTypes())
+                .rangeBufferPercent(u.getRangeBufferPercent())
                 .tier(com.meandr.meandrDataServices.security.TierPolicy.effectiveTier(u))
                 .premiumUntil(u.getPremiumUntil() == null ? null
                         : u.getPremiumUntil().toInstant(ZoneOffset.UTC).toString())

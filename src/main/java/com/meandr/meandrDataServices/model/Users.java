@@ -48,6 +48,10 @@ public class Users {
     @Column(name = "adapter_types", length = 60)
     private String adapterTypes;
 
+    /** Share of the car's range to keep in reserve when planning charging stops (null means 15). */
+    @Column(name = "range_buffer_percent")
+    private Integer rangeBufferPercent;
+
     @Column(name = "username", length = 50, nullable = false, unique = true)
     private String username;
 
