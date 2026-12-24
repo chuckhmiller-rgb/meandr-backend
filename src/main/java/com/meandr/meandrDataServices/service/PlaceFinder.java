@@ -34,12 +34,14 @@ import org.springframework.web.client.RestTemplate;
 /**
  * Finds the places worth considering along a route, using Google.
  *
- * Google lets us keep place IDs but not names, ratings, hours or photos. So searches ask for IDs only, the
- * IDs are saved, and details are fetched live for the most promising places and never stored.
+ * Google lets us keep place IDs but not names, ratings, hours or photos, so those are always fetched live and
+ * never stored.
  *
- * - Nearby search returns IDs in order of popularity. It is what finds a city's landmarks. Paid.
- * - Text search returns IDs in order of relevance. It is what finds waterfalls and overlooks. Free for IDs.
- * - Place details are paid per place, so there is a limit per route (see detailBudget).
+ * - Nearby search returns the 20 most popular places around a point, with ratings and hours included in the
+ *   price of the search. It is what finds a city's landmarks. Paid per search.
+ * - Text search is what finds waterfalls and overlooks. It is free when it returns only IDs, and the IDs are
+ *   saved. Places the nearby searches didn't already return are then looked up one by one, which is paid per
+ *   place, so there is a limit per route (see budget).
  */
 @Slf4j
 @Service
@@ -55,9 +57,11 @@ public class PlaceFinder {
 
     private static final String DETAIL_FIELDS = "id,displayName,formattedAddress,types,primaryType,location,rating,"
             + "userRatingCount,regularOpeningHours,utcOffsetMinutes,photos,nationalPhoneNumber,internationalPhoneNumber";
+    private static final String NEARBY_FIELDS = java.util.Arrays.stream(DETAIL_FIELDS.split(","))
+            .map(f -> "places." + f).collect(Collectors.joining(","));
 
     private static final int MAX_TYPES_PER_SEARCH = 50;     // Google's limit
-    private static final int MAX_DETAILS = 50;
+    private static final int MAX_DETAILS = 40;
     private static final int MAX_KEYWORDS_PER_POINT = 6;
     private static final int MAX_DEPTH = 10;                // places looked at from any one list
     private static final int BATCH = 8;
@@ -132,16 +136,16 @@ public class PlaceFinder {
         Usage usage = new Usage();
         ExecutorService pool = Executors.newFixedThreadPool(BATCH);
         try {
-            // ── 1. IDs ──
+            // ── 1. Searches ──
             List<Callable<Void>> searches = new ArrayList<>();
-            Map<Integer, List<String>> popular = new java.util.concurrent.ConcurrentHashMap<>();
+            Map<Integer, List<ScenicSpot>> popular = new java.util.concurrent.ConcurrentHashMap<>();
             Map<String, List<String>> byKeyword = new java.util.concurrent.ConcurrentHashMap<>();
             for (int i = 0; i < points.size(); i++) {
                 final int n = i;
                 Point p = points.get(i);
                 if (!popularTypes.isEmpty()) {
                     searches.add(() -> {
-                        popular.put(n, popularIds(p, radiusMeters, popularTypes, usage));
+                        popular.put(n, popularPlaces(p, radiusMeters, popularTypes, usage));
                         return null;
                     });
                 }
@@ -161,23 +165,30 @@ public class PlaceFinder {
             }
             runAll(pool, searches, done -> progress.accept(done * 60 / Math.max(1, searches.size())));
 
-            // ── 2. Ordered lists ──
+            // ── 2. Which searches returned each place ──
+            // The user's words count first. A landmark that fails the name check for a text search must still
+            // count as a popular place.
             Map<String, Set<String>> typesOf = new HashMap<>();
-            List<IdList> lists = new ArrayList<>();
-            lists.addAll(pooled(points, byKeyword, true, typesOf));
-            popular.forEach((n, ids) -> lists.add(new IdList("NB", ids, 500)));
-            lists.addAll(pooled(points, byKeyword, false, typesOf));
-
-            // Every search that returned a place, in the order above. A landmark that fails the name check for
-            // a text search must still count as a popular place.
+            List<IdList> lists = new ArrayList<>(pooled(points, byKeyword, true, typesOf));
+            Map<String, ScenicSpot> known = new LinkedHashMap<>();
+            for (int n = 0; n < points.size(); n++) {
+                popular.getOrDefault(n, List.of()).forEach(spot -> known.putIfAbsent(spot.getPlaceId(), spot));
+            }
             Map<String, Set<String>> sourcesOf = new HashMap<>();
-            lists.forEach(l -> l.ids.forEach(id
-                    -> sourcesOf.computeIfAbsent(id, k -> new java.util.LinkedHashSet<>()).add(l.source)));
+            lists.forEach(l -> l.ids.forEach(id -> addSource(sourcesOf, id, l.source)));
+            known.keySet().forEach(id -> addSource(sourcesOf, id, "NB"));
+            List<IdList> categoryLists = pooled(points, byKeyword, false, typesOf);
+            categoryLists.forEach(l -> l.ids.forEach(id -> addSource(sourcesOf, id, l.source)));
+            lists.addAll(categoryLists);
 
-            // ── 3. Live details, best prospects first ──
-            int budget = Math.min(MAX_DETAILS, 10 + 2 * points.size());
             Map<String, Found> found = new LinkedHashMap<>();
-            Map<String, Double> quality = new HashMap<>();      // every place looked at so far
+            known.forEach((id, spot) -> judge(id, spot, sourcesOf, typesOf, acceptable, found));
+
+            // ── 3. Look up what only the text searches returned, best prospects first ──
+            lists.forEach(l -> l.ids.removeIf(known::containsKey));
+            boolean textMatters = popularTypes.isEmpty() || !userKeywords.isEmpty();
+            int budget = Math.min(MAX_DETAILS, textMatters ? 10 + 2 * points.size() : 4 + points.size() / 3);
+            Map<String, Double> quality = new HashMap<>();      // every place looked up so far
             while (quality.size() < budget) {
                 Map<String, IdList> batch = new LinkedHashMap<>();
                 List<IdList> best = lists.stream()
@@ -219,33 +230,41 @@ public class PlaceFinder {
                 runAll(pool, lookups, done -> {
                 });
                 batch.forEach((id, list) -> {
-                    ScenicSpot spot = details.get(id);
-                    double seen = 0;
-                    if (spot != null) {
-                        for (String source : sourcesOf.get(id)) {
-                            Found place = new Found(spot, source, typesOf.getOrDefault(id, Set.of()));
-                            if (acceptable.test(place)) {
-                                spot.setSearchSource(source);
-                                found.put(id, place);
-                                seen = quality(spot);
-                                break;
-                            }
-                        }
-                    }
+                    double seen = judge(id, details.get(id), sourcesOf, typesOf, acceptable, found);
                     quality.put(id, seen);
                     list.learn(seen);
                 });
                 progress.accept(60 + 40 * quality.size() / budget);
             }
 
-            log.info("Places: {} points, {} usable from {} lookups. Google calls: {} nearby, {} text (free), {} details, "
+            log.info("Places: {} points, {} popular places, {} usable in all. Google calls: {} nearby, {} text (free), {} details, "
                     + "{} searches from saved IDs. At most ${} before free allowances",
-                    points.size(), found.size(), quality.size(), usage.nearby.get(), usage.text.get(), usage.details.get(),
-                    usage.saved.get(), String.format("%.2f", usage.nearby.get() * 0.032 + usage.details.get() * 0.020));
+                    points.size(), known.size(), found.size(), usage.nearby.get(), usage.text.get(), usage.details.get(),
+                    usage.saved.get(), String.format("%.2f", usage.nearby.get() * 0.035 + usage.details.get() * 0.020));
             return new ArrayList<>(found.values());
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    private static void addSource(Map<String, Set<String>> sourcesOf, String id, String source) {
+        sourcesOf.computeIfAbsent(id, k -> new java.util.LinkedHashSet<>()).add(source);
+    }
+
+    /** Keeps the place if it is acceptable for any search that returned it. Returns its quality, or 0. */
+    private static double judge(String id, ScenicSpot spot, Map<String, Set<String>> sourcesOf,
+            Map<String, Set<String>> typesOf, Predicate<Found> acceptable, Map<String, Found> found) {
+        if (spot != null) {
+            for (String source : sourcesOf.get(id)) {
+                Found place = new Found(spot, source, typesOf.getOrDefault(id, Set.of()));
+                if (acceptable.test(place)) {
+                    spot.setSearchSource(source);
+                    found.put(id, place);
+                    return quality(spot);
+                }
+            }
+        }
+        return 0;
     }
 
     /** Pools text results per stretch of road. Places several searches agree on, near the top, come first. */
@@ -299,48 +318,32 @@ public class PlaceFinder {
     }
 
     // ── Google calls ─────────────────────────────────────────────────────────
-    private List<String> popularIds(Point p, int radius, List<String> types, Usage usage) {
+    private List<ScenicSpot> popularPlaces(Point p, int radius, List<String> types, Usage usage) {
         List<String> googleTypes = GooglePlacesTypeMapper.toGoogleTypes(types);
-        if (googleTypes.isEmpty()) {
-            return List.of();
-        }
-        String key = "popular:" + java.util.UUID.nameUUIDFromBytes(
-                googleTypes.stream().sorted().collect(Collectors.joining(",")).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         List<String> excluded = MeandrConstants.EXCLUDED_PLACE_TYPES.stream()
                 .filter(t -> !googleTypes.contains(t) && !"store".equals(t))
                 .collect(Collectors.toList());
-        return savedOr(p, radius, key, usage, () -> {
-            List<List<String>> answers = new ArrayList<>();
-            for (int from = 0; from < googleTypes.size(); from += MAX_TYPES_PER_SEARCH) {
-                usage.nearby.incrementAndGet();
-                List<String> ids = post("nearby search", "/places:searchNearby", Map.of(
-                        "includedTypes", googleTypes.subList(from, Math.min(googleTypes.size(), from + MAX_TYPES_PER_SEARCH)),
-                        "excludedTypes", excluded,
-                        "excludedPrimaryTypes", List.of("store"),
-                        "rankPreference", "POPULARITY",
-                        "maxResultCount", 20,
-                        "locationRestriction", Map.of("circle", Map.of(
-                                "center", Map.of("latitude", p.lat(), "longitude", p.lng()), "radius", (double) radius))));
-                if (ids == null) {
-                    return null;
-                }
-                answers.add(ids);
-            }
-            return takeTurns(answers);
-        });
-    }
-
-    /** First of each list, then second of each, and so on, without repeats. */
-    private static List<String> takeTurns(List<List<String>> lists) {
-        Set<String> merged = new java.util.LinkedHashSet<>();
-        for (int rank = 0; rank < 20; rank++) {
-            for (List<String> list : lists) {
-                if (rank < list.size()) {
-                    merged.add(list.get(rank));
+        List<ScenicSpot> places = new ArrayList<>();
+        for (int from = 0; from < googleTypes.size(); from += MAX_TYPES_PER_SEARCH) {
+            usage.nearby.incrementAndGet();
+            JsonNode response = post("nearby search", "/places:searchNearby", NEARBY_FIELDS, Map.of(
+                    "includedTypes", googleTypes.subList(from, Math.min(googleTypes.size(), from + MAX_TYPES_PER_SEARCH)),
+                    "excludedTypes", excluded,
+                    "excludedPrimaryTypes", List.of("store"),
+                    "rankPreference", "POPULARITY",
+                    "maxResultCount", 20,
+                    "locationRestriction", Map.of("circle", Map.of(
+                            "center", Map.of("latitude", p.lat(), "longitude", p.lng()), "radius", (double) radius))));
+            if (response != null) {
+                for (JsonNode node : response.path("places")) {
+                    ScenicSpot spot = googleProxy.mapToScenicSpot(node, true);
+                    if (spot != null) {
+                        places.add(spot);
+                    }
                 }
             }
         }
-        return merged.stream().limit(20).collect(Collectors.toList());
+        return places;
     }
 
     private List<String> textIds(Point p, int radius, String phrase, Usage usage) {
@@ -348,12 +351,18 @@ public class PlaceFinder {
         double dLng = dLat / Math.max(0.2, Math.cos(Math.toRadians(p.lat())));
         return savedOr(p, radius, "ids:" + phrase, usage, () -> {
             usage.text.incrementAndGet();
-            return post("text search", "/places:searchText", Map.of(
+            JsonNode response = post("text search", "/places:searchText", "places.id", Map.of(
                     "textQuery", phrase,
                     "pageSize", 20,
                     "locationRestriction", Map.of("rectangle", Map.of(
                             "low", Map.of("latitude", p.lat() - dLat, "longitude", p.lng() - dLng),
                             "high", Map.of("latitude", p.lat() + dLat, "longitude", p.lng() + dLng)))));
+            if (response == null) {
+                return null;
+            }
+            List<String> ids = new ArrayList<>();
+            response.path("places").forEach(place -> ids.add(place.path("id").asText()));
+            return ids;
         });
     }
 
@@ -372,15 +381,11 @@ public class PlaceFinder {
         return ids;
     }
 
-    /** IDs in Google's order, or null when the call failed. */
-    private List<String> post(String what, String path, Map<String, Object> body) {
+    /** Google's answer, or null when the call failed. */
+    private JsonNode post(String what, String path, String fields, Map<String, Object> body) {
         try {
-            JsonNode response = http.postForObject(baseUrl + path, new HttpEntity<>(body, headers("places.id")), JsonNode.class);
-            List<String> ids = new ArrayList<>();
-            if (response != null) {
-                response.path("places").forEach(place -> ids.add(place.path("id").asText()));
-            }
-            return ids;
+            JsonNode response = http.postForObject(baseUrl + path, new HttpEntity<>(body, headers(fields)), JsonNode.class);
+            return response == null ? com.fasterxml.jackson.databind.node.MissingNode.getInstance() : response;
         } catch (Exception e) {
             log.error("Google {} failed: {}", what, e.getMessage());
             return null;
