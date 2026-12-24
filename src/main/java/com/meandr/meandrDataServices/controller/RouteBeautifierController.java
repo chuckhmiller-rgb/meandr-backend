@@ -11,8 +11,8 @@ import com.meandr.meandrDataServices.security.TierPolicy;
 import com.meandr.meandrDataServices.service.BeautifyProgressService;
 import com.meandr.meandrDataServices.service.RouteBeautifierService;
 import com.meandr.meandrDataServices.service.RouteBeautifierService.RoutingResultWithWaypoints;
-import com.meandr.meandrDataServices.service.MapBoxRoutingService;
-import com.meandr.meandrDataServices.service.MapBoxRoutingService.MapBoxRoute;
+import com.meandr.meandrDataServices.service.GoogleRoutingService;
+import com.meandr.meandrDataServices.service.GoogleRoutingService.DriveEstimate;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -46,7 +46,7 @@ import com.meandr.meandrDataServices.service.BeautifyRateLimiter;
 public class RouteBeautifierController {
 
     private final RouteBeautifierService routeBeautifierService;
-    private final MapBoxRoutingService mapBoxRoutingService;
+    private final GoogleRoutingService googleRoutingService;
     private final CurrentUserResolver currentUserResolver;
     private final BeautifyRateLimiter beautifyRateLimiter;
     private final TierPolicy tierPolicy;
@@ -58,16 +58,15 @@ public class RouteBeautifierController {
             @RequestParam double destLat,
             @RequestParam double destLng) {
 
-        List<MapBoxRoute> routes = mapBoxRoutingService.getRouteAlternatives(originLat, originLng, destLat, destLng);
+        DriveEstimate drive = googleRoutingService.estimateDrive(originLat, originLng, destLat, destLng).orElse(null);
 
-        if (routes.isEmpty()) {
+        if (drive == null) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .body(Map.of("message", "Could not calculate segment estimate"));
         }
 
-        MapBoxRoute fastest = routes.get(0);
-        double durationMins = fastest.getDuration() / 60.0;
-        double distanceMiles = fastest.getDistance() / 1609.34;
+        double durationMins = drive.durationSeconds() / 60.0;
+        double distanceMiles = drive.distanceMeters() / 1609.34;
 
         return ResponseEntity.ok(Map.of(
                 "durationMins", Math.round(durationMins),

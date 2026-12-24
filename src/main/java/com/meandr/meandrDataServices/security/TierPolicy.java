@@ -23,7 +23,7 @@ public class TierPolicy {
     }
 
         /**
-     * Meandr's own ceiling on stops per route. Mapbox navigation accepts 25
+     * Meandr's own ceiling on stops per route. In-app navigation accepts 25
      * coordinates including origin and destination, so 23 stops always fit.
      */
     public static final int MAX_NAVIGABLE_STOPS = 23;

@@ -594,7 +594,7 @@ public class RouteBeautifierService {
 
     /* Fetch route details with self-healing that removes problematic waypoints.
      Google accepts up to 25 intermediate waypoints. Meandr caps routes at 23
-     (TierPolicy.MAX_NAVIGABLE_STOPS) so Mapbox navigation, which takes 25
+     (TierPolicy.MAX_NAVIGABLE_STOPS) so in-app navigation, which takes 25
      coordinates including origin and destination, can always run them.
      Self-healing removes the lowest-scoring waypoint on rejection, not the
      highest-detour one. */
