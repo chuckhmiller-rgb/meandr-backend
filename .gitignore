@@ -10,3 +10,6 @@ logs/
 set_meandr_env.sh
 *.p12
 target/
+
+# Overture downloads (large, rebuildable with tools/overture)
+/data/
