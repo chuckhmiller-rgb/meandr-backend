@@ -1,7 +1,6 @@
 package com.meandr.meandrDataServices.service;
 
 import com.meandr.meandrDataServices.model.ScenicSpot;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 import lombok.RequiredArgsConstructor;
@@ -11,7 +10,6 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -44,32 +42,6 @@ public class PlacesCacheService {
         spot.setInternationalPhoneNumber(rs.getString("international_phone_number"));
         return spot;
     };
-
-    /**
-     * The saved answer to an earlier nearby search of the same area for the same types, or null when that
-     * search hasn't been made. Single places saved by other searches never count as an answer: an area with
-     * a few saved places would look complete and Google would never be asked about the rest.
-     */
-    public List<ScenicSpot> findNearbySearch(double lat, double lng, int radiusMeters, List<String> entityTypes) {
-        List<String> ids = findKeywordSearchCache(lat, lng, radiusMeters, nearbySearchKey(entityTypes));
-        if (ids == null) {
-            return null;
-        }
-        List<ScenicSpot> spots = findByPlaceIds(ids);
-        return spots.size() < ids.size() ? null : spots;   // some have been purged, so ask again
-    }
-
-    public void saveNearbySearch(double lat, double lng, int radiusMeters, List<String> entityTypes, List<ScenicSpot> spots) {
-        List<String> ids = spots.stream().map(ScenicSpot::getPlaceId).distinct().collect(Collectors.toList());
-        saveKeywordSearchCache(lat, lng, radiusMeters, nearbySearchKey(entityTypes), ids);
-    }
-
-    /** Nearby searches share keyword_search_cache. The types are hashed because the list can be long. */
-    private static String nearbySearchKey(List<String> entityTypes) {
-        String types = entityTypes == null ? "" : entityTypes.stream()
-                .map(String::toLowerCase).distinct().sorted().collect(Collectors.joining(","));
-        return "nearby:" + UUID.nameUUIDFromBytes(types.getBytes(StandardCharsets.UTF_8));
-    }
 
     public void saveAll(List<ScenicSpot> spots) {
         String sql = """

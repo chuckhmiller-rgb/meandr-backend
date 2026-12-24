@@ -736,81 +736,6 @@ public class GoogleApiProxyController {
         return ResponseEntity.ok(response.getBody());
     }
 
-    @Cacheable(value = "scenicSpots", key = "#root.target.cacheKey(#lat, #lng, #radius, #entityTypes)")
-    public List<ScenicSpot> searchNearbyScenic(double lat, double lng, double radius, List<String> entityTypes) {
-
-        // --- Tier 1: MySQL persistent cache ---
-        List<ScenicSpot> cached = placesCacheService.findNearbySearch(lat, lng, (int) radius, entityTypes);
-        if (cached != null) {
-            log.info("MySQL cache hit: {} spots near ({},{})", cached.size(), lat, lng);
-            mysqlHits.incrementAndGet();
-            return cached;
-        }
-
-        log.info("MySQL cache miss — calling Google Places API near ({},{})", lat, lng);
-        googleNearbyCalls.incrementAndGet();
-
-        // --- Tier 2: Google Places API ---
-        List<String> googleTypes = GooglePlacesTypeMapper.toGoogleTypes(entityTypes);
-        if (googleTypes == null || googleTypes.isEmpty()) {
-            log.warn("No valid Google types found for entity types: {}", entityTypes);
-            return Collections.emptyList();
-        }
-
-        List<String> safeExcluded = EXCLUDED_PLACE_TYPES.stream()
-                .filter(t -> !googleTypes.contains(t))
-                .filter(t -> !"store".equals(t)) // attractions with gift shops carry it too; see isExcluded
-                .collect(Collectors.toList());
-
-        Map<String, Object> requestBody = Map.of(
-                "includedTypes", googleTypes,
-                "excludedTypes", safeExcluded,
-                "excludedPrimaryTypes", List.of("store"),
-                "maxResultCount", 20,
-                "locationRestriction", Map.of(
-                        "circle", Map.of(
-                                "center", Map.of("latitude", lat, "longitude", lng),
-                                "radius", radius)));
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.set("X-Goog-Api-Key", apiKey);
-        headers.set("X-Goog-FieldMask", FIELD_MASK_FIELDS);
-
-        try {
-            JsonNode response = restTemplate.postForObject(placesSearchNearbyUrl,
-                    new HttpEntity<>(requestBody, headers),
-                    JsonNode.class);
-
-            if (response == null || !response.has("places")) {
-                log.info("No scenic spots found near ({},{})", lat, lng);
-                placesCacheService.saveNearbySearch(lat, lng, (int) radius, entityTypes, List.of());
-                return Collections.emptyList();
-            }
-
-            List<ScenicSpot> spots = new ArrayList<>();
-            for (JsonNode node : response.get("places")) {
-                ScenicSpot spot = mapToScenicSpot(node, true);
-                if (spot != null) {
-                    spots.add(spot);
-                }
-            }
-
-            // --- Backfill MySQL cache ---
-            if (!spots.isEmpty()) {
-                placesCacheService.saveAll(spots);
-                log.info("Backfilled {} spots to MySQL cache", spots.size());
-            }
-            placesCacheService.saveNearbySearch(lat, lng, (int) radius, entityTypes, spots);
-
-            return spots;
-
-        } catch (Exception e) {
-            log.error("Google API error near ({},{}): {}", lat, lng, e.getMessage());
-            return Collections.emptyList();
-        }
-    }
-
     private Map<String, Object> mapPlace(JsonNode place, boolean applyExclusions) {
         ScenicSpot spot = mapToScenicSpot(place, applyExclusions);
         if (spot == null) {
@@ -931,7 +856,7 @@ public class GoogleApiProxyController {
         return false;
     }
 
-    private ScenicSpot mapToScenicSpot(JsonNode node, boolean applyExclusions) {
+    public ScenicSpot mapToScenicSpot(JsonNode node, boolean applyExclusions) {
         if (applyExclusions && isExcluded(node)) {
             return null;
         }

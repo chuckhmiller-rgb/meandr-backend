@@ -11,7 +11,6 @@ import com.google.maps.model.DirectionsStep;
 import com.google.maps.model.TravelMode;
 import com.meandr.meandrDataServices.config.DebugConfig;
 import com.meandr.meandrDataServices.config.MeandrConstants;
-import com.meandr.meandrDataServices.controller.GoogleApiProxyController;
 import com.meandr.meandrDataServices.dto.*;
 import com.meandr.meandrDataServices.model.ScenicSpot;
 import lombok.AllArgsConstructor;
@@ -21,10 +20,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 
@@ -47,7 +42,7 @@ import com.meandr.meandrDataServices.util.KeywordUtil;
 @RequiredArgsConstructor
 public class RouteBeautifierService {
 
-    private final GoogleApiProxyController googleProxy;
+    private final PlaceFinder placeFinder;
     private final OsmService osmService;
     private final WaypointScoringService waypointScoringService;
     private final GeoApiContext context;
@@ -1031,40 +1026,26 @@ public class RouteBeautifierService {
         return spent;
     }
 
-    private static final double MIN_SEARCH_INTERVAL_KM = 15.0;
-    private static final int MAX_GOOGLE_CALLS_PER_ROUTE = 120;
-    private static final int MIN_KEYWORD_TYPES_PER_POINT = 3;
+    private static final double MIN_SEARCH_INTERVAL_KM = 24.0;
+    private static final int MIN_SEARCH_RADIUS_M = 16_000;
+    private static final int MAX_SEARCH_POINTS = 30;    // each one is a paid search the first time
 
-    private record SearchPoint(LatLng p, double odometer, int index) {
-
-    }
-
-    private record SearchPlan(List<SearchPoint> points, int keywordsPerPoint, int radius) {
+    private record SearchPlan(List<PlaceFinder.Point> points, int radius) {
 
     }
 
-    private SearchPlan planSearchPoints(List<LatLng> path, double totalDist,
-            int baseCallsPerPoint, int keywordTypeCount, int baseRadius) {
+    private SearchPlan planSearchPoints(List<LatLng> path, double totalDist, int baseRadius) {
 
-        int fullPoints = Math.max(1, (int) Math.ceil(totalDist / MIN_SEARCH_INTERVAL_KM));
+        double intervalKm = Math.max(MIN_SEARCH_INTERVAL_KM, totalDist / (MAX_SEARCH_POINTS - 1));
 
-        int keywordsPerPoint = keywordTypeCount;
-        while (keywordsPerPoint > MIN_KEYWORD_TYPES_PER_POINT
-                && fullPoints * (baseCallsPerPoint + keywordsPerPoint) > MAX_GOOGLE_CALLS_PER_ROUTE) {
-            keywordsPerPoint--;
-        }
-
-        int callsPerPoint = Math.max(1, baseCallsPerPoint + keywordsPerPoint);
-        int allowedPoints = Math.max(2, MAX_GOOGLE_CALLS_PER_ROUTE / callsPerPoint);
-        double intervalKm = Math.max(MIN_SEARCH_INTERVAL_KM, totalDist / allowedPoints);
-
-        // A wider radius costs nothing extra, so cover the gap between points (Google's
+        // A wider radius costs nothing extra, so overlap a little between points (Google's
         // maximum is 50 km).
-        int searchRadius = (int) Math.min(50000, Math.max(baseRadius, intervalKm * 1000.0 / 2.0));
+        int searchRadius = (int) Math.min(50000,
+                Math.max(Math.max(baseRadius, MIN_SEARCH_RADIUS_M), intervalKm * 1000.0 * 0.6));
 
         // Walk the line and drop a point every intervalKm, then always finish on the destination, so no
         // stretch is wider than one search and the last city is never missed.
-        List<SearchPoint> points = new ArrayList<>();
+        List<PlaceFinder.Point> points = new ArrayList<>();
         double odometer = 0;
         double next = 0;
         for (int i = 0; i < path.size(); i++) {
@@ -1074,43 +1055,25 @@ public class RouteBeautifierService {
                 odometer += haversine(prev.lat, prev.lng, p.lat, p.lng);
             }
             if (odometer >= next) {
-                points.add(new SearchPoint(p, odometer, points.size()));
+                points.add(new PlaceFinder.Point(p.lat, p.lng, odometer));
                 next = odometer + intervalKm;
             }
         }
         LatLng end = path.get(path.size() - 1);
-        SearchPoint lastPoint = points.get(points.size() - 1);
-        if (points.size() > 1 && odometer - lastPoint.odometer() < intervalKm / 2) {
-            points.set(points.size() - 1, new SearchPoint(end, odometer, lastPoint.index()));
+        PlaceFinder.Point lastPoint = points.get(points.size() - 1);
+        if (points.size() > 1 && odometer - lastPoint.km() < intervalKm / 2) {
+            points.set(points.size() - 1, new PlaceFinder.Point(end.lat, end.lng, odometer));
         } else {
-            points.add(new SearchPoint(end, odometer, points.size()));
+            points.add(new PlaceFinder.Point(end.lat, end.lng, odometer));
         }
-        log.info("Search plan: {} points every {} km, {} keyword types per point, radius {} m, about {} Google calls",
-                points.size(), String.format("%.1f", intervalKm), keywordsPerPoint, searchRadius,
-                points.size() * callsPerPoint);
-        return new SearchPlan(points, keywordsPerPoint, searchRadius);
-    }
-
-    private static List<String> rotatingSlice(List<String> all, int pointIndex, int perPoint) {
-        if (all.size() <= perPoint) {
-            return all;
-        }
-        List<String> slice = new ArrayList<>(perPoint);
-        for (int k = 0; k < perPoint; k++) {
-            slice.add(all.get((pointIndex * perPoint + k) % all.size()));
-        }
-        return slice;
+        log.info("Search plan: {} points every {} km, radius {} m",
+                points.size(), String.format("%.1f", intervalKm), searchRadius);
+        return new SearchPlan(points, searchRadius);
     }
 
     /**
-     * Find scenic spots along the path. Runs Google Places and OSM searches,
-     * then scores and interleaves both result sets per segment via
+     * Finds scenic spots along the path (see PlaceFinder), then scores and interleaves them per segment via
      * WaypointScoringService.
-     *
-     * FIX 4: Adaptive search radius for sparse zones. FIX 6: Wide destination
-     * search when final zone is sparse. FIX 7: Filter zero-rating Places API
-     * garbage. FIX 8: Pass entityPreferences as List directly. NEW: OSM
-     * integration with correct along-route position via path snapping.
      */
     private List<ScenicSpot> findScenicSpotsAlongPath(
             List<LatLng> path,
@@ -1132,9 +1095,6 @@ public class RouteBeautifierService {
                 path.get(path.size() - 1).lat, path.get(path.size() - 1).lng);
         log.info("routeEnhancementThreshold is " + routeEnhancementThreshold);
         List<ScenicSpot> candidates = new ArrayList<>();
-        Set<String> seenPlaceIds = new HashSet<>();
-        List<ScenicSpot> rawGoogleSpots = new ArrayList<>();
-        Map<Integer, Integer> zoneResultCounts = new HashMap<>();
 
         // Split entity prefs into keyword vs non-keyword types (done once, reused in
         // all passes)
@@ -1145,151 +1105,14 @@ public class RouteBeautifierService {
                 .filter(e -> !MeandrConstants.ENTITY_KEYWORDS.containsKey(e))
                 .collect(Collectors.toList());
 
-        int userKeywordCount = includeKeywords == null ? 0 : includeKeywords.size();
-        int baseCallsPerPoint = (nearbyTypes.isEmpty() ? 0 : 1) + userKeywordCount;
-        SearchPlan plan = planSearchPoints(path, totalDist, baseCallsPerPoint, keywordTypes.size(), radius);
-        List<SearchPoint> points = plan.points();
-        int kwPerPoint = plan.keywordsPerPoint();
-        int searchRadius = plan.radius();
-
-        // ── Pass 0: User include keywords ────────────────────────────────────
-        if (includeKeywords != null && !includeKeywords.isEmpty()) {
-            log.info("Pass 0: running {} user include keywords", includeKeywords.size());
-            beautifyProgress.update(requestId, "Searching for your keywords", 10);
-
-            for (SearchPoint sp : points) {
-                LatLng p1 = sp.p();
-                {
-
-                    for (String keyword : includeKeywords) {
-                        List<ScenicSpot> kwResults = googleProxy.searchTextScenic(
-                                p1.lat, p1.lng, radius, keyword, new ArrayList<>());
-                        for (ScenicSpot spot : kwResults) {
-                            if (seenPlaceIds.contains(spot.getPlaceId())) {
-                                continue;
-                            }
-
-                            int minReviews = MIN_REVIEWS.getOrDefault(spot.getEntityType(), 5);
-                            if (spot.getUserRatingsTotal() < minReviews) {
-                                log.info("Pass 0: review count filter rejected: {} ({} reviews, needs {})",
-                                        spot.getName(), spot.getUserRatingsTotal(), minReviews);
-                                continue;
-                            }
-
-                            // Filter 1: name must contain at least one include keyword
-                            boolean nameMatch = includeKeywords.stream()
-                                    .anyMatch(kw -> java.util.Arrays.stream(kw.toLowerCase().split("\\s+"))
-                                    .anyMatch(word -> word.length() > 2
-                                    && spot.getName().toLowerCase().contains(word)));
-                            if (!nameMatch) {
-                                log.info("Pass 0: name filter rejected: {}", spot.getName());
-                                continue;
-                            }
-
-                            // Filter 2: exclude commercial entity types
-                            if (spot.getEntityType() != null && MeandrConstants.EXCLUDED_PLACE_TYPES.stream()
-                                    .anyMatch(t -> spot.getEntityType().toLowerCase().contains(t))) {
-                                log.info("Pass 0: type filter rejected: {} ({})", spot.getName(), spot.getEntityType());
-                                continue;
-                            }
-
-                            // Filter 3: exclude keywords
-                            if (excludeKeywords != null && !excludeKeywords.isEmpty()) {
-                                String nameLower = spot.getName() != null ? spot.getName().toLowerCase() : "";
-                                String addrLower = spot.getAddress() != null ? spot.getAddress().toLowerCase() : "";
-                                boolean excluded = excludeKeywords.stream()
-                                        .map(String::toLowerCase)
-                                        .anyMatch(kw -> nameLower.contains(kw) || addrLower.contains(kw));
-                                if (excluded) {
-                                    log.info("Pass 0: exclude filter rejected: {}", spot.getName());
-                                    continue;
-                                }
-                            }
-
-                            seenPlaceIds.add(spot.getPlaceId());
-                            locateAlongPath(spot, path);
-                            spot.setSearchSource("KW-USER");
-                            if (DebugConfig.SHOW_SELECTION_DEBUG) {
-                                spot.setSelectionDebugCode("KW-USER");
-                            }
-                            rawGoogleSpots.add(spot);
-                        }
-                    }
-                }
-            }
-        }
-
-        // ── Google Places main pass ───────────────────────────────────────────
-        prefetchMainPass(points, nearbyTypes, keywordTypes, kwPerPoint, searchRadius, requestId);
-
-        for (SearchPoint sp : points) {
-            LatLng p1 = sp.p();
-            double odometer = sp.odometer();
-            {
-                int zoneIndex = (int) (odometer / 60.0);
-                int adaptiveRadius = searchRadius; // sparse zones get their own wide retry below
-
-                int added = searchAndCollect(p1.lat, p1.lng, adaptiveRadius,
-                        nearbyTypes, rotatingSlice(keywordTypes, sp.index(), kwPerPoint), "NB", "KW",
-                        odometer, totalDist, routeEnhancementThreshold, dest, path,
-                        seenPlaceIds, rawGoogleSpots);
-                zoneResultCounts.merge(zoneIndex, added, Integer::sum);
-            }
-        }
-
-        // ── Wide radius retry for sparse zones ───────────────────────────────
-        Set<Integer> retriedZones = new HashSet<>();
-        for (int multiplier : new int[]{2, 3}) {
-            beautifyProgress.update(requestId, "Checking quiet stretches", 87);
-            for (SearchPoint sp : points) {
-                LatLng p1 = sp.p();
-                double odometer = sp.odometer();
-                {
-                    int zoneIndex = (int) (odometer / 60.0);
-                    if (zoneResultCounts.getOrDefault(zoneIndex, 0) > 0) {
-                        continue;
-                    }
-                    if (!retriedZones.add(multiplier * 100 + zoneIndex)) {
-                        continue; // one wide search per zone per pass is enough
-                    }
-
-                    int wideRadius = Math.min(searchRadius * multiplier, 50000);
-                    if (wideRadius <= searchRadius) {
-                        continue; // nothing wider is possible, so a retry would only repeat the same search
-                    }
-                    log.info("Wide retry x{} at {}km zone {} — radius={}",
-                            multiplier, String.format("%.1f", odometer), zoneIndex, wideRadius);
-
-                    int added = searchAndCollect(p1.lat, p1.lng, wideRadius,
-                            nearbyTypes, rotatingSlice(keywordTypes, sp.index(), kwPerPoint), "NB-WR", "KW-WR",
-                            odometer, totalDist, routeEnhancementThreshold, dest, path,
-                            seenPlaceIds, rawGoogleSpots);
-                    zoneResultCounts.merge(zoneIndex, added, Integer::sum);
-                }
-            }
-        }
-
-        // ── Destination wide-radius search ───────────────────────────────────
-        int destZoneIndex = (int) (totalDist / 60.0);
-        beautifyProgress.update(requestId, "Looking near your destination", 90);
-        if (zoneResultCounts.getOrDefault(destZoneIndex, 0) < 3) {
-            int destRadius = Math.min(radius * 4, 25000);
-            log.info("Destination zone sparse — wide search near dest (radius={})", destRadius);
-            List<ScenicSpot> destNearby = googleProxy.searchNearbyScenic(
-                    dest.lat, dest.lng, destRadius, entityPreferences);
-            destNearby.forEach(s -> s.setSearchSource("NB-DEST"));
-            for (ScenicSpot spot : destNearby) {
-                if (spot.getRating() == 0 && spot.getUserRatingsTotal() == 0) {
-                    continue;
-                }
-                if (seenPlaceIds.contains(spot.getPlaceId())) {
-                    continue;
-                }
-                seenPlaceIds.add(spot.getPlaceId());
-                locateAlongPath(spot, path);
-                rawGoogleSpots.add(spot);
-            }
-        }
+        SearchPlan plan = planSearchPoints(path, totalDist, radius);
+        beautifyProgress.update(requestId, "Finding places along your route", 20);
+        List<ScenicSpot> rawGoogleSpots = placeFinder.find(plan.points(), plan.radius(), nearbyTypes, keywordTypes,
+                includeKeywords == null ? List.of() : includeKeywords,
+                place -> isUsable(place, includeKeywords, excludeKeywords),
+                percent -> beautifyProgress.update(requestId, "Finding places along your route", 20 + percent * 70 / 100))
+                .stream().map(PlaceFinder.Found::spot).collect(Collectors.toList());
+        rawGoogleSpots.forEach(spot -> locateAlongPath(spot, path));
 
         // ── Convert Google spots → GooglePlaceCandidate ───────────────────────
         List<GooglePlaceCandidate> googleCandidates = rawGoogleSpots.stream().map(s -> {
@@ -1373,91 +1196,31 @@ public class RouteBeautifierService {
         return candidates;
     }
 
-    private int searchAndCollect(
-            double lat, double lng, int searchRadius,
-            List<String> nearbyTypes, List<String> keywordTypes,
-            String nearbyTag, String keywordTag,
-            double odometer, double totalDist, double routeEnhancementThreshold, LatLng dest, List<LatLng> path,
-            Set<String> seenPlaceIds, List<ScenicSpot> rawGoogleSpots) {
+    private static boolean isUsable(PlaceFinder.Found place, List<String> includeKeywords, List<String> excludeKeywords) {
+        ScenicSpot spot = place.spot();
+        String name = spot.getName() == null ? "" : spot.getName().toLowerCase();
+        String address = spot.getAddress() == null ? "" : spot.getAddress().toLowerCase();
+        String type = spot.getEntityType() == null ? "" : spot.getEntityType().toLowerCase();
 
-        // Fetch nearby and keyword results
-        List<ScenicSpot> nearbyResults = nearbyTypes.isEmpty()
-                ? Collections.emptyList()
-                : googleProxy.searchNearbyScenic(lat, lng, searchRadius, nearbyTypes);
-
-        List<ScenicSpot> keywordResults = new ArrayList<>();
-        Map<String, String> placeIdToKeyword = new HashMap<>();
-        for (String entityType : keywordTypes) {
-            String kw = MeandrConstants.ENTITY_KEYWORDS.get(entityType);
-            List<String> googleTypes = GooglePlacesTypeMapper.toGoogleTypes(List.of(entityType));
-            List<ScenicSpot> kwSpots = googleProxy.searchTextScenic(lat, lng, searchRadius, kw, googleTypes);
-            kwSpots.forEach(s -> placeIdToKeyword.put(s.getPlaceId(), kw));
-            keywordResults.addAll(kwSpots);
+        if (spot.getUserRatingsTotal() < MIN_REVIEWS.getOrDefault(spot.getEntityType(), 5)
+                || MeandrConstants.EXCLUDED_PLACE_TYPES.stream().anyMatch(type::contains)
+                || (excludeKeywords != null && excludeKeywords.stream().map(String::toLowerCase)
+                        .anyMatch(kw -> name.contains(kw) || address.contains(kw)))) {
+            return false;
         }
 
-        // Always tag, whatever the debug setting. These objects can come from the memory cache still carrying
-        // another request's tag.
-        nearbyResults.forEach(s -> s.setSearchSource(nearbyTag));
-        keywordResults.forEach(s -> s.setSearchSource(keywordTag));
-
-        // Merge and post-filter by actual distance — searchText locationBias is a soft
-        // hint
-        // and can return results from anywhere in the country
-        double searchRadiusKm = searchRadius / 1000.0;
-        List<ScenicSpot> allNearby = Stream.concat(nearbyResults.stream(), keywordResults.stream())
-                .filter(spot -> haversineKm(spot.getLat(), spot.getLng(), lat, lng) <= searchRadiusKm)
-                .collect(Collectors.toList());
-
-        // Post-filter keyword results by name — reject if none of the keyword terms
-        // appear in the place name (guards against Google searchText fuzzy matching)
-        allNearby = allNearby.stream()
-                .filter(spot -> {
-                    String kw = placeIdToKeyword.get(spot.getPlaceId());
-                    if (kw == null) {
-                        return true; // not a keyword result, keep it
-                    }
-                    String[] terms = kw.toLowerCase().split("\\s+");
-                    String nameLower = spot.getName().toLowerCase();
-                    for (String term : terms) {
-                        if (nameLower.contains(term)) {
-                            return true;
-                        }
-                    }
-                    log.debug("Keyword name filter rejected: {} (keyword={})", spot.getName(), kw);
-                    return false;
-                })
-                .collect(Collectors.toList());
-
-        // Filter, score and collect qualified spots
-        LatLng p1 = new LatLng(lat, lng);
-        int qualifiedCount = 0;
-        for (ScenicSpot spot : allNearby) {
-            if (spot.getRating() == 0 && spot.getUserRatingsTotal() == 0) {
-                continue;
-            }
-            int minReviews = MIN_REVIEWS.getOrDefault(spot.getEntityType(), 5);
-            if (spot.getUserRatingsTotal() < minReviews) {
-                continue;
-            }
-            if (seenPlaceIds.contains(spot.getPlaceId())) {
-                continue;
-            }
-            if (spot.getEntityType() != null && MeandrConstants.EXCLUDED_PLACE_TYPES.stream()
-                    .anyMatch(t -> spot.getEntityType().toLowerCase().contains(t))) {
-                continue;
-            }
-            seenPlaceIds.add(spot.getPlaceId());
-
-            locateAlongPath(spot, path);
-            rawGoogleSpots.add(spot);
-            if (DebugConfig.SHOW_SELECTION_DEBUG) {
-                log.info("Qualified spot: {} at {},{} distFromStart={}km source={}",
-                        spot.getName(), spot.getLat(), spot.getLng(),
-                        String.format("%.1f", odometer), spot.getSearchSource());
-            }
-            qualifiedCount++;
-        }
-        return qualifiedCount;
+        // Text searches match loosely, so the name has to back them up.
+        Stream<String> words = switch (place.source()) {
+            case "KW-USER" ->
+                includeKeywords.stream().flatMap(kw -> Arrays.stream(kw.toLowerCase().split("\\s+")))
+                .filter(word -> word.length() > 2);
+            case "KW" ->
+                place.entityTypes().stream()
+                .flatMap(t -> Arrays.stream(MeandrConstants.ENTITY_KEYWORDS.get(t).toLowerCase().split("\\s+")));
+            default ->
+                null;
+        };
+        return words == null || words.anyMatch(name::contains);
     }
 
     private void locateAlongPath(ScenicSpot spot, List<LatLng> path) {
@@ -1612,44 +1375,6 @@ public class RouteBeautifierService {
         }
 
         return steps;
-    }
-
-    private void prefetchMainPass(List<SearchPoint> points, List<String> nearbyTypes,
-            List<String> keywordTypes, int keywordsPerPoint, int radius, String requestId) {
-
-        ExecutorService pool = Executors.newFixedThreadPool(6);
-        AtomicInteger done = new AtomicInteger();
-        try {
-            List<Future<?>> futures = new ArrayList<>();
-            for (SearchPoint sp : points) {
-                LatLng p = sp.p();
-                futures.add(pool.submit(() -> {
-                    try {
-                        if (!nearbyTypes.isEmpty()) {
-                            googleProxy.searchNearbyScenic(p.lat, p.lng, radius, nearbyTypes);
-                        }
-                        for (String entityType : rotatingSlice(keywordTypes, sp.index(), keywordsPerPoint)) {
-                            String kw = MeandrConstants.ENTITY_KEYWORDS.get(entityType);
-                            List<String> googleTypes = GooglePlacesTypeMapper.toGoogleTypes(List.of(entityType));
-                            googleProxy.searchTextScenic(p.lat, p.lng, radius, kw, googleTypes);
-                        }
-                    } catch (Exception e) {
-                        log.warn("Prefetch failed at {},{}: {}", p.lat, p.lng, e.getMessage());
-                    }
-                    int d = done.incrementAndGet();
-                    beautifyProgress.update(requestId, "Finding places along your route",
-                            20 + (int) (65.0 * d / points.size()));
-                }));
-            }
-            for (Future<?> f : futures) {
-                try {
-                    f.get();
-                } catch (Exception ignored) {
-                }
-            }
-        } finally {
-            pool.shutdown();
-        }
     }
 
     /**
