@@ -1,6 +1,7 @@
 package com.meandr.meandrDataServices.service;
 
 import com.meandr.meandrDataServices.model.ScenicSpot;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +11,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.EmptyResultDataAccessException;
@@ -43,53 +45,30 @@ public class PlacesCacheService {
         return spot;
     };
 
-    public List<ScenicSpot> findNearby(
-            double lat,
-            double lng,
-            int radiusMeters,
-            List<String> entityTypes
-    ) {
-        double latDelta = (radiusMeters / 1000.0) / 111.0;
-        double lngDelta = (radiusMeters / 1000.0) / (111.0 * Math.cos(Math.toRadians(lat)));
-
-        double minLat = lat - latDelta;
-        double maxLat = lat + latDelta;
-        double minLng = lng - lngDelta;
-        double maxLng = lng + lngDelta;
-
-        if (entityTypes == null || entityTypes.isEmpty()) {
-            // Skip entity type filter — return all cached spots in radius
-            String sql = String.format("""
-            SELECT place_id, name, lat, lng, rating, user_ratings_total,
-                   entity_type, address, opening_hours_json, utc_offset_minutes, google_photo, ev_charge_options, national_phone_number, international_phone_number
-            FROM places_cache
-            WHERE lat BETWEEN ? AND ?
-              AND lng BETWEEN ? AND ?
-              AND cached_at > NOW() - INTERVAL %d DAY
-            """, CACHE_TTL_DAYS);
-            List<ScenicSpot> results = jdbcTemplate.query(sql, spotRowMapper,
-                    minLat, maxLat, minLng, maxLng);
-            log.info("findNearby places_cache non entity_type lookup near ({},{}) radius={} types={}: {} rows", lat, lng, radiusMeters, entityTypes, results.size());
-            return results;
+    /**
+     * The saved answer to an earlier nearby search of the same area for the same types, or null when that
+     * search hasn't been made. Single places saved by other searches never count as an answer: an area with
+     * a few saved places would look complete and Google would never be asked about the rest.
+     */
+    public List<ScenicSpot> findNearbySearch(double lat, double lng, int radiusMeters, List<String> entityTypes) {
+        List<String> ids = findKeywordSearchCache(lat, lng, radiusMeters, nearbySearchKey(entityTypes));
+        if (ids == null) {
+            return null;
         }
+        List<ScenicSpot> spots = findByPlaceIds(ids);
+        return spots.size() < ids.size() ? null : spots;   // some have been purged, so ask again
+    }
 
-        String placeholders = String.join(",",
-                entityTypes.stream().map(t -> "?").toArray(String[]::new));
+    public void saveNearbySearch(double lat, double lng, int radiusMeters, List<String> entityTypes, List<ScenicSpot> spots) {
+        List<String> ids = spots.stream().map(ScenicSpot::getPlaceId).distinct().collect(Collectors.toList());
+        saveKeywordSearchCache(lat, lng, radiusMeters, nearbySearchKey(entityTypes), ids);
+    }
 
-        String sql = String.format("""
-                SELECT place_id, name, lat, lng, rating, user_ratings_total,
-                       entity_type, address, opening_hours_json, utc_offset_minutes, google_photo, ev_charge_options, national_phone_number, international_phone_number
-                FROM places_cache
-                WHERE lat BETWEEN ? AND ?
-                  AND lng BETWEEN ? AND ?
-                  AND entity_type IN (%s)
-                  AND cached_at > NOW() - INTERVAL %d DAY
-                """, placeholders, CACHE_TTL_DAYS);
-
-        Object[] params = buildParams(minLat, maxLat, minLng, maxLng, entityTypes);
-        List<ScenicSpot> results = jdbcTemplate.query(sql, spotRowMapper, params);
-        log.info("findNearby places_cache entity type? search lookup near ({},{}) radius={} types={}: {} rows", lat, lng, radiusMeters, entityTypes, results.size());
-        return results;
+    /** Nearby searches share keyword_search_cache. The types are hashed because the list can be long. */
+    private static String nearbySearchKey(List<String> entityTypes) {
+        String types = entityTypes == null ? "" : entityTypes.stream()
+                .map(String::toLowerCase).distinct().sorted().collect(Collectors.joining(","));
+        return "nearby:" + UUID.nameUUIDFromBytes(types.getBytes(StandardCharsets.UTF_8));
     }
 
     public void saveAll(List<ScenicSpot> spots) {
@@ -192,22 +171,6 @@ public class PlacesCacheService {
         int deleted = jdbcTemplate.update(sql, CACHE_TTL_DAYS);
         log.info("Purged {} expired entries from places_cache", deleted);
         return deleted;
-    }
-
-    private Object[] buildParams(
-            double minLat, double maxLat,
-            double minLng, double maxLng,
-            List<String> entityTypes
-    ) {
-        Object[] params = new Object[4 + entityTypes.size()];
-        params[0] = minLat;
-        params[1] = maxLat;
-        params[2] = minLng;
-        params[3] = maxLng;
-        for (int i = 0; i < entityTypes.size(); i++) {
-            params[4 + i] = entityTypes.get(i);
-        }
-        return params;
     }
 
     public byte[] findPhotoBytes(String placeId, int maxHeightPx) {

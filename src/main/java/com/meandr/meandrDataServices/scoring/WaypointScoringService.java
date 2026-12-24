@@ -2,6 +2,7 @@ package com.meandr.meandrDataServices.scoring;
 
 import com.meandr.meandrDataServices.osm.model.OsmEntityType;
 import com.meandr.meandrDataServices.osm.model.OsmPlace;
+import com.meandr.meandrDataServices.util.GooglePlacesTypeMapper;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -116,12 +117,8 @@ public class WaypointScoringService {
             double quality = Math.min(1.0, rawGoogleQuality(c) / QUALITY_REFERENCE_RAW) * 70.0;
             double prefBonus = prefBonus(c.getEntityType(), prefWeights, 20.0);
             double penalty  = detourPenalty(c.getDetourMinutes());
-            double sourceBonus = switch (c.getSearchSource() != null ? c.getSearchSource() : "") {
-                case "KW", "KW-WR", "KW-USER" -> 70.0;
-                case "NB", "NB-WR" -> 50.0;
-                case "NB-DEST" -> 20.0;
-                default -> 0.0;
-            };
+            // Every other place came from a category the user picked, so they compete on quality alone.
+            double sourceBonus = "KW-USER".equals(c.getSearchSource()) ? 70.0 : 0.0;
             double score = quality + prefBonus + sourceBonus - penalty;
             
             log.debug("Google place: " + c.getName() + " overall meandr score: " + score + " quality = " + quality + " prefBonus = " + prefBonus + " sourceBonus = " + sourceBonus + " penalty = " + penalty);
@@ -277,7 +274,11 @@ public class WaypointScoringService {
         if (preferences == null || preferences.isEmpty()) return weights;
         for (int i = 0; i < preferences.size(); i++) {
             double weight = 1.0 / (1.0 + 0.3 * i);  // 1.0, 0.77, 0.63, 0.53 ...
-            weights.put(preferences.get(i).toLowerCase(), weight);
+            weights.putIfAbsent(preferences.get(i).toLowerCase(), weight);
+            // Places carry Google's own types, so "MUSEUM" has to credit a history_museum too.
+            for (String googleType : GooglePlacesTypeMapper.toGoogleTypes(List.of(preferences.get(i)))) {
+                weights.merge(googleType.toLowerCase(), weight, Math::max);
+            }
         }
         return weights;
     }

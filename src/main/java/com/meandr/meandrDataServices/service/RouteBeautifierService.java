@@ -54,6 +54,8 @@ public class RouteBeautifierService {
 
     private static final double FILL_IN_MIN_RATING = 4.3;
     private static final int FILL_IN_MIN_REVIEWS = 50;
+    // Below this, a stop can still fill leftover time, but it can't claim time ahead of better places.
+    private static final double MIN_ANCHOR_SCORE = 50.0;
 
     @Autowired
     private BeautifyProgressService beautifyProgress;
@@ -779,194 +781,97 @@ public class RouteBeautifierService {
                 .collect(Collectors.toSet());
         log.info("preferredGoogleTypes: {} hasStrictPrefs={}", preferredGoogleTypes, !preferredGoogleTypes.isEmpty());
 
-        // ── Source predicates ─────────────────────────────────────────────────
         java.util.function.Predicate<ScenicSpot> isUserKW = wp -> "KW-USER".equals(wp.getSearchSource());
-        java.util.function.Predicate<ScenicSpot> isKW = wp -> wp.getSearchSource() != null
-                && wp.getSearchSource().startsWith("KW") && !isUserKW.test(wp);
-        java.util.function.Predicate<ScenicSpot> isNB = wp -> wp.getSearchSource() != null
-                && wp.getSearchSource().startsWith("NB");
-        java.util.function.Predicate<ScenicSpot> isPO = wp -> wp.getSearchSource() == null
-                || (!wp.getSearchSource().startsWith("KW") && !wp.getSearchSource().startsWith("NB"));
-        java.util.function.Predicate<ScenicSpot> isTypeMatch = wp -> preferredGoogleTypes.contains(wp.getEntityType());
+        java.util.function.ToIntFunction<ScenicSpot> segmentOf = wp -> Math.max(0,
+                Math.min((int) (wp.getDistFromStart() / segmentLength), numSegments - 1));
+        java.util.function.ToDoubleFunction<ScenicSpot> costOf = wp -> wp.getDetour() + dwellTimePerStop;
+        java.util.function.DoubleSupplier spentSoFar = () -> finalSelection.stream().mapToDouble(costOf).sum();
+        // The same place listed twice under one name
+        java.util.function.Predicate<ScenicSpot> isDuplicate = wp -> finalSelection.stream()
+                .anyMatch(sel -> sel.getName().equalsIgnoreCase(wp.getName())
+                && haversineKm(sel.getLat(), sel.getLng(), wp.getLat(), wp.getLng()) < 5.0);
 
-        // ── runAnchorPass: finds best anchor per empty segment, clusters companions ──
-        java.util.function.BiConsumer<String, java.util.function.Predicate<ScenicSpot>> runAnchorPass = (passName,
-                anchorFilter) -> {
-            log.info("--- {} ---", passName);
-
-            // Pass-specific thresholds
-            int minReviews = passName.contains("user") ? 10 : passName.contains("1 ") ? 100 : 1000;
-            double minRating = passName.contains("user") ? 3.5 : 4.5;
-
-            // Anchor debug phase label
-            String anchorPhase = passName.contains("user") ? "P0"
-                    : passName.contains("1.5") ? "P1.5"
-                    : passName.contains("1") ? "P1"
-                    : passName.contains("2") ? "P2"
-                    : "P3";
-
-            // Companion debug phase label
-            String companionPhase = anchorPhase + "c";
-
-            for (int i = 0; i < numSegments; i++) {
-                if (segmentCount[i] > 0) {
-                    continue;
-                }
-                final int seg = i;
-
-                double globalSpent = finalSelection.stream().mapToDouble(s -> s.getDetour() + dwellTimePerStop).sum();
-                if (globalSpent >= totalTimeBudget) {
-                    break;
-                }
-
-                java.util.function.Predicate<ScenicSpot> inSeg = wp -> Math
-                        .min((int) (wp.getDistFromStart() / segmentLength), numSegments - 1) == seg;
-
-                // Find best anchor for this segment
-                Optional<ScenicSpot> anchorOpt = frozenSpots.stream()
-                        .filter(wp -> wp.getRating() >= minRating)
-                        .filter(wp -> wp.getUserRatingsTotal() >= minReviews)
-                        .filter(wp -> !selectedPlaceIds.contains(wp.getPlaceId()))
-                        .filter(wp -> finalSelection.stream().noneMatch(selected -> selected.getName()
-                        .equalsIgnoreCase(wp.getName())
-                        && haversineKm(selected.getLat(), selected.getLng(), wp.getLat(), wp.getLng()) < 5.0))
-                        .filter(wp -> wp.getDetour() + dwellTimePerStop <= segmentBudget[seg])
-                        .max(Comparator.comparingDouble(ScenicSpot::getScore));
-
-                if (anchorOpt.isEmpty()) {
-                    log.info("  {}: seg={} no anchor found", passName, seg);
-                    continue;
-                }
-
-                ScenicSpot anchor = anchorOpt.get();
-                double anchorCost = anchor.getDetour() + dwellTimePerStop;
-                if (globalSpent + anchorCost > totalTimeBudget) {
-                    log.info("  {}: seg={} anchor '{}' over budget (cost={}, remaining={})",
-                            passName, seg, anchor.getName(),
-                            String.format("%.1f", anchorCost),
-                            String.format("%.1f", totalTimeBudget - globalSpent));
-                    continue;
-                }
-
-                anchor.setSegmentIndex(seg);
-                if (DebugConfig.SHOW_SELECTION_DEBUG) {
-                    String src = anchor.getSearchSource() != null ? anchor.getSearchSource() : "";
-                    anchor.setSelectionDebugCode(anchorPhase + (src.isEmpty() ? "" : "/" + src));
-                }
-                finalSelection.add(anchor);
-                selectedPlaceIds.add(anchor.getPlaceId());
-                segmentCount[seg]++;
-                segmentSpent[seg] += anchorCost;
-                log.info("  {}: seg={} anchor='{}' score={} cost={} src={}",
-                        passName, seg, anchor.getName(),
-                        String.format("%.1f", anchor.getScore()),
-                        String.format("%.1f", anchorCost),
-                        anchor.getSearchSource());
-
-                // Cluster companions: KW-USER → KW → NB → PO
-                List<java.util.function.Predicate<ScenicSpot>> companionTiers = List.of(isUserKW, isKW, isNB, isPO);
-                for (java.util.function.Predicate<ScenicSpot> tier : companionTiers) {
-                    List<ScenicSpot> tierCandidates = frozenSpots.stream()
-                            .filter(wp -> wp.getRating() >= 4.3)
-                            .filter(wp -> wp.getUserRatingsTotal() >= 500)
-                            .filter(wp -> !selectedPlaceIds.contains(wp.getPlaceId()))
-                            .filter(wp -> haversineKm(anchor.getLat(), anchor.getLng(), wp.getLat(),
-                            wp.getLng()) <= 10.0)
-                            .filter(tier)
-                            .sorted(Comparator.comparingDouble(ScenicSpot::getScore).reversed())
-                            .collect(Collectors.toList());
-
-                    for (ScenicSpot companion : tierCandidates) {
-                        if (segmentCount[seg] >= 3) {
-                            break;
-                        }
-                        double gSpent = finalSelection.stream().mapToDouble(s -> s.getDetour() + dwellTimePerStop)
-                                .sum();
-                        if (gSpent >= totalTimeBudget) {
-                            break;
-                        }
-                        double companionCost = companion.getDetour() + dwellTimePerStop;
-                        if (gSpent + companionCost > totalTimeBudget) {
-                            continue;
-                        }
-
-                        // Skip if same name as anchor or another already-selected spot within 5km
-                        boolean isDuplicate = finalSelection.stream()
-                                .anyMatch(selected -> selected.getName().equalsIgnoreCase(companion.getName())
-                                && haversineKm(selected.getLat(), selected.getLng(), companion.getLat(),
-                                        companion.getLng()) < 5.0);
-                        if (isDuplicate) {
-                            log.info("  {}: seg={} companion '{}' skipped — duplicate name within 5km",
-                                    passName, seg, companion.getName());
-                            continue;
-                        }
-
-                        companion.setSegmentIndex(seg);
-
-                        if (DebugConfig.SHOW_SELECTION_DEBUG) {
-                            String src = companion.getSearchSource() != null ? companion.getSearchSource() : "";
-                            companion.setSelectionDebugCode(companionPhase + (src.isEmpty() ? "" : "/" + src));
-                        }
-                        finalSelection.add(companion);
-                        selectedPlaceIds.add(companion.getPlaceId());
-                        segmentCount[seg]++;
-                        segmentSpent[seg] += companionCost;
-                        log.info("  {}: seg={} companion='{}' score={} cost={} src={}",
-                                passName, seg, companion.getName(),
-                                String.format("%.1f", companion.getScore()),
-                                String.format("%.1f", companionCost),
-                                companion.getSearchSource());
-                    }
-                }
+        java.util.function.BiConsumer<ScenicSpot, String> select = (spot, phase) -> {
+            int seg = segmentOf.applyAsInt(spot);
+            spot.setSegmentIndex(seg);
+            if (DebugConfig.SHOW_SELECTION_DEBUG) {
+                spot.setSelectionDebugCode(phase + (spot.getSearchSource() == null ? "" : "/" + spot.getSearchSource()));
             }
+            finalSelection.add(spot);
+            selectedPlaceIds.add(spot.getPlaceId());
+            segmentCount[seg]++;
+            segmentSpent[seg] += costOf.applyAsDouble(spot);
+            log.info("  {}: seg={} added='{}' score={} cost={} src={}", phase, seg, spot.getName(),
+                    String.format("%.1f", spot.getScore()), String.format("%.1f", costOf.applyAsDouble(spot)),
+                    spot.getSearchSource());
         };
 
-        // =================================================================
-        // PASS 0: User keyword anchors + (KW-USER→KW→NB→PO companions)
-        // =================================================================
+        // ── Anchors: the best stop in each segment, among places in that segment ──
+        // Anchors come before any second stops, and the strongest anchors claim the time budget first, so
+        // ordinary places early in the drive can't use up the minutes a great stop near the end needs.
+        record AnchorPass(String phase, java.util.function.Predicate<ScenicSpot> eligible) {
+        }
+        List<AnchorPass> passes = new ArrayList<>();
         if (includeKeywords != null && !includeKeywords.isEmpty()) {
-            runAnchorPass.accept("PASS 0 (user KW anchors)", isUserKW);
+            passes.add(new AnchorPass("P0", wp -> isUserKW.test(wp)
+                    && wp.getRating() >= 3.5 && wp.getUserRatingsTotal() >= 10));
+        }
+        passes.add(new AnchorPass("P1", wp -> wp.getRating() >= 4.5 && wp.getUserRatingsTotal() >= 100
+                && wp.getScore() >= MIN_ANCHOR_SCORE));
+
+        List<ScenicSpot> anchors = new ArrayList<>();
+        for (AnchorPass pass : passes) {
+            log.info("--- Anchors {} ---", pass.phase());
+            while (true) {
+                double left = totalTimeBudget - spentSoFar.getAsDouble();
+                Optional<ScenicSpot> best = frozenSpots.stream()
+                        .filter(wp -> segmentCount[segmentOf.applyAsInt(wp)] == 0)
+                        .filter(pass.eligible())
+                        .filter(wp -> !selectedPlaceIds.contains(wp.getPlaceId()))
+                        .filter(isDuplicate.negate())
+                        .filter(wp -> costOf.applyAsDouble(wp) <= Math.min(segmentBudget[segmentOf.applyAsInt(wp)], left))
+                        .max(Comparator.comparingDouble(ScenicSpot::getScore));
+                if (best.isEmpty()) {
+                    break;
+                }
+                select.accept(best.get(), pass.phase());
+                anchors.add(best.get());
+            }
         }
 
-        // =================================================================
-        // PASS 1: KW anchors + (KW-USER→KW→NB→PO companions)
-        // =================================================================
-        runAnchorPass.accept("PASS 1 (KW anchors)", isKW);
-
-        // =================================================================
-        // PASS 1.5: Type-matched anchors + (KW-USER→KW→NB→PO companions)
-        // =================================================================
-        runAnchorPass.accept("PASS 1.5 (type-matched anchors)", isTypeMatch);
-
-        // =================================================================
-        // PASS 2: NB anchors + (KW-USER→KW→NB→PO companions)
-        // =================================================================
-        runAnchorPass.accept("PASS 2 (NB anchors)", isNB);
-
-        // =================================================================
-        // PASS 3: PO anchors + (KW-USER→KW→NB→PO companions)
-        // =================================================================
-        runAnchorPass.accept("PASS 3 (PO anchors)", isPO);
+        // ── Companions: strong places close to an anchor, the user's own keywords first, then the best ──
+        List<ScenicSpot> companions = frozenSpots.stream()
+                .filter(wp -> !selectedPlaceIds.contains(wp.getPlaceId()))
+                .filter(wp -> wp.getRating() >= 4.3 && wp.getUserRatingsTotal() >= 500)
+                .filter(wp -> anchors.stream().anyMatch(a -> a.getSegmentIndex() == segmentOf.applyAsInt(wp)
+                && haversineKm(a.getLat(), a.getLng(), wp.getLat(), wp.getLng()) <= 10.0))
+                .sorted(Comparator.comparing((ScenicSpot wp) -> !isUserKW.test(wp))
+                        .thenComparing(Comparator.comparingDouble(ScenicSpot::getScore).reversed()))
+                .collect(Collectors.toList());
+        for (ScenicSpot companion : companions) {
+            if (segmentCount[segmentOf.applyAsInt(companion)] < 3
+                    && !isDuplicate.test(companion)
+                    && spentSoFar.getAsDouble() + costOf.applyAsDouble(companion) <= totalTimeBudget) {
+                select.accept(companion, "Pc");
+            }
+        }
 
         long prePass4Count = finalSelection.size();
         double prePass4Spent = finalSelection.stream().mapToDouble(s -> s.getDetour() + dwellTimePerStop).sum();
-        log.info("After Passes 0-3: {} waypoints selected, {}/{} mins budget used ({}%)",
+        log.info("After anchors and companions: {} waypoints selected, {}/{} mins budget used ({}%)",
                 prePass4Count, String.format("%.1f", prePass4Spent), String.format("%.1f", totalTimeBudget),
                 Math.round((prePass4Spent / totalTimeBudget) * 100));
 
         // =================================================================
-        // PASS 4: Budget diffusion — KW-USER first, then KW, NB, PO
+        // PASS 4: Budget diffusion — the user's own keywords first, then by score
         // =================================================================
         log.info("--- PASS 4: Budget diffusion ---");
 
-        List<ScenicSpot> diffusionPool = new ArrayList<>();
-        for (java.util.function.Predicate<ScenicSpot> tier : List.of(isUserKW, isKW, isNB, isPO)) {
-            allFoundSpots.stream()
-                    .filter(wp -> !selectedPlaceIds.contains(wp.getPlaceId()))
-                    .filter(tier)
-                    .sorted(Comparator.comparingDouble(ScenicSpot::getScore).reversed())
-                    .forEach(diffusionPool::add);
-        }
+        List<ScenicSpot> diffusionPool = frozenSpots.stream()
+                .filter(wp -> !selectedPlaceIds.contains(wp.getPlaceId()))
+                .sorted(Comparator.comparing((ScenicSpot wp) -> !isUserKW.test(wp))
+                        .thenComparing(Comparator.comparingDouble(ScenicSpot::getScore).reversed()))
+                .collect(Collectors.toList());
 
         for (ScenicSpot candidate : diffusionPool) {
             if (finalSelection.size() >= 23) {
@@ -1138,7 +1043,7 @@ public class RouteBeautifierService {
 
     }
 
-    private SearchPlan planSearchPoints(List<LatLng> path, int samplingStep, double totalDist,
+    private SearchPlan planSearchPoints(List<LatLng> path, double totalDist,
             int baseCallsPerPoint, int keywordTypeCount, int baseRadius) {
 
         int fullPoints = Math.max(1, (int) Math.ceil(totalDist / MIN_SEARCH_INTERVAL_KM));
@@ -1157,17 +1062,28 @@ public class RouteBeautifierService {
         // maximum is 50 km).
         int searchRadius = (int) Math.min(50000, Math.max(baseRadius, intervalKm * 1000.0 / 2.0));
 
+        // Walk the line and drop a point every intervalKm, then always finish on the destination, so no
+        // stretch is wider than one search and the last city is never missed.
         List<SearchPoint> points = new ArrayList<>();
         double odometer = 0;
-        double last = 0;
-        for (int i = 0; i < path.size() - 1; i += samplingStep) {
-            LatLng p1 = path.get(i);
-            LatLng p2 = path.get(Math.min(i + samplingStep, path.size() - 1));
-            odometer += haversine(p1.lat, p1.lng, p2.lat, p2.lng);
-            if (odometer - last >= intervalKm) {
-                last = odometer;
-                points.add(new SearchPoint(p1, odometer, points.size()));
+        double next = 0;
+        for (int i = 0; i < path.size(); i++) {
+            LatLng p = path.get(i);
+            if (i > 0) {
+                LatLng prev = path.get(i - 1);
+                odometer += haversine(prev.lat, prev.lng, p.lat, p.lng);
             }
+            if (odometer >= next) {
+                points.add(new SearchPoint(p, odometer, points.size()));
+                next = odometer + intervalKm;
+            }
+        }
+        LatLng end = path.get(path.size() - 1);
+        SearchPoint lastPoint = points.get(points.size() - 1);
+        if (points.size() > 1 && odometer - lastPoint.odometer() < intervalKm / 2) {
+            points.set(points.size() - 1, new SearchPoint(end, odometer, lastPoint.index()));
+        } else {
+            points.add(new SearchPoint(end, odometer, points.size()));
         }
         log.info("Search plan: {} points every {} km, {} keyword types per point, radius {} m, about {} Google calls",
                 points.size(), String.format("%.1f", intervalKm), keywordsPerPoint, searchRadius,
@@ -1231,7 +1147,7 @@ public class RouteBeautifierService {
 
         int userKeywordCount = includeKeywords == null ? 0 : includeKeywords.size();
         int baseCallsPerPoint = (nearbyTypes.isEmpty() ? 0 : 1) + userKeywordCount;
-        SearchPlan plan = planSearchPoints(path, samplingStep, totalDist, baseCallsPerPoint, keywordTypes.size(), radius);
+        SearchPlan plan = planSearchPoints(path, totalDist, baseCallsPerPoint, keywordTypes.size(), radius);
         List<SearchPoint> points = plan.points();
         int kwPerPoint = plan.keywordsPerPoint();
         int searchRadius = plan.radius();
@@ -1304,7 +1220,7 @@ public class RouteBeautifierService {
         }
 
         // ── Google Places main pass ───────────────────────────────────────────
-        prefetchMainPass(points, nearbyTypes, keywordTypes, kwPerPoint, radius, requestId);
+        prefetchMainPass(points, nearbyTypes, keywordTypes, kwPerPoint, searchRadius, requestId);
 
         for (SearchPoint sp : points) {
             LatLng p1 = sp.p();
@@ -1361,9 +1277,7 @@ public class RouteBeautifierService {
             log.info("Destination zone sparse — wide search near dest (radius={})", destRadius);
             List<ScenicSpot> destNearby = googleProxy.searchNearbyScenic(
                     dest.lat, dest.lng, destRadius, entityPreferences);
-            if (DebugConfig.SHOW_SELECTION_DEBUG) {
-                destNearby.forEach(s -> s.setSearchSource("NB-DEST"));
-            }
+            destNearby.forEach(s -> s.setSearchSource("NB-DEST"));
             for (ScenicSpot spot : destNearby) {
                 if (spot.getRating() == 0 && spot.getUserRatingsTotal() == 0) {
                     continue;
@@ -1396,7 +1310,7 @@ public class RouteBeautifierService {
             c.setGooglePhoto(s.getGooglePhoto());
             c.setNationalPhoneNumber(s.getNationalPhoneNumber());
             c.setInternationalPhoneNumber(s.getInternationalPhoneNumber());
-            c.setSelectionDebugCode(s.getSearchSource());
+            c.setSelectionDebugCode(DebugConfig.SHOW_SELECTION_DEBUG ? s.getSearchSource() : null);
             c.setSearchSource(s.getSearchSource());
             return c;
         }).collect(Collectors.toList());
@@ -1481,11 +1395,10 @@ public class RouteBeautifierService {
             keywordResults.addAll(kwSpots);
         }
 
-        // Tag debug source before merging
-        if (DebugConfig.SHOW_SELECTION_DEBUG) {
-            nearbyResults.forEach(s -> s.setSearchSource(nearbyTag));
-            keywordResults.forEach(s -> s.setSearchSource(keywordTag));
-        }
+        // Always tag, whatever the debug setting. These objects can come from the memory cache still carrying
+        // another request's tag.
+        nearbyResults.forEach(s -> s.setSearchSource(nearbyTag));
+        keywordResults.forEach(s -> s.setSearchSource(keywordTag));
 
         // Merge and post-filter by actual distance — searchText locationBias is a soft
         // hint
@@ -1534,21 +1447,6 @@ public class RouteBeautifierService {
                 continue;
             }
             seenPlaceIds.add(spot.getPlaceId());
-
-            // Source bonus — prioritizes user-selected types over fill candidates
-            double sourceBonus = 0;
-            if (spot.getSearchSource() != null) {
-                sourceBonus = switch (spot.getSearchSource()) {
-                    case "KW", "KW-WR" ->
-                        70.0;
-                    case "NB", "NB-WR" ->
-                        50.0;
-                    case "NB-DEST" ->
-                        20.0;
-                    default ->
-                        0.0;
-                };
-            }
 
             locateAlongPath(spot, path);
             rawGoogleSpots.add(spot);

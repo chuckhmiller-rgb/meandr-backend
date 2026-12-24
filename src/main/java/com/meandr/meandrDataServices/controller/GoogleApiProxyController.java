@@ -740,8 +740,8 @@ public class GoogleApiProxyController {
     public List<ScenicSpot> searchNearbyScenic(double lat, double lng, double radius, List<String> entityTypes) {
 
         // --- Tier 1: MySQL persistent cache ---
-        List<ScenicSpot> cached = placesCacheService.findNearby(lat, lng, (int) radius, entityTypes);
-        if (!cached.isEmpty()) {
+        List<ScenicSpot> cached = placesCacheService.findNearbySearch(lat, lng, (int) radius, entityTypes);
+        if (cached != null) {
             log.info("MySQL cache hit: {} spots near ({},{})", cached.size(), lat, lng);
             mysqlHits.incrementAndGet();
             return cached;
@@ -759,11 +759,13 @@ public class GoogleApiProxyController {
 
         List<String> safeExcluded = EXCLUDED_PLACE_TYPES.stream()
                 .filter(t -> !googleTypes.contains(t))
+                .filter(t -> !"store".equals(t)) // attractions with gift shops carry it too; see isExcluded
                 .collect(Collectors.toList());
 
         Map<String, Object> requestBody = Map.of(
                 "includedTypes", googleTypes,
                 "excludedTypes", safeExcluded,
+                "excludedPrimaryTypes", List.of("store"),
                 "maxResultCount", 20,
                 "locationRestriction", Map.of(
                         "circle", Map.of(
@@ -782,6 +784,7 @@ public class GoogleApiProxyController {
 
             if (response == null || !response.has("places")) {
                 log.info("No scenic spots found near ({},{})", lat, lng);
+                placesCacheService.saveNearbySearch(lat, lng, (int) radius, entityTypes, List.of());
                 return Collections.emptyList();
             }
 
@@ -798,6 +801,7 @@ public class GoogleApiProxyController {
                 placesCacheService.saveAll(spots);
                 log.info("Backfilled {} spots to MySQL cache", spots.size());
             }
+            placesCacheService.saveNearbySearch(lat, lng, (int) radius, entityTypes, spots);
 
             return spots;
 
@@ -910,15 +914,26 @@ public class GoogleApiProxyController {
         return p;
     }
 
-    private ScenicSpot mapToScenicSpot(JsonNode node, boolean applyExclusions) {
-        if (applyExclusions && node.has("types")) {
-            for (JsonNode typeNode : node.get("types")) {
-                if (EXCLUDED_PLACE_TYPES.contains(typeNode.asText())) {
-                    log.info("Excluding place '{}' due to type: {}",
-                            node.path("displayName").path("text").asText(), typeNode.asText());
-                    return null;
-                }
+    private static boolean isExcluded(JsonNode node) {
+        List<String> types = new ArrayList<>();
+        node.path("types").forEach(t -> types.add(t.asText()));
+        String primary = node.path("primaryType").asText("");
+        boolean attraction = types.stream().anyMatch(MeandrConstants.ATTRACTIONS_WITH_SHOPS::contains)
+                && !primary.endsWith("store") && !primary.endsWith("shop") && !primary.endsWith("market")
+                && !primary.equals("shopping_mall");
+        for (String type : types) {
+            if (EXCLUDED_PLACE_TYPES.contains(type) && !(attraction && "store".equals(type))) {
+                log.info("Excluding place '{}' due to type: {}",
+                        node.path("displayName").path("text").asText(), type);
+                return true;
             }
+        }
+        return false;
+    }
+
+    private ScenicSpot mapToScenicSpot(JsonNode node, boolean applyExclusions) {
+        if (applyExclusions && isExcluded(node)) {
+            return null;
         }
 
         String name = node.path("displayName").path("text").asText("Unknown Location");

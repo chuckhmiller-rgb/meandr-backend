@@ -20,6 +20,14 @@ public class MeandrConstants {
             //, "apartments", "shop", "health", "notary", "health", "apartment"
     );
     
+    /** Google also tags these as "store" when they have a gift shop. That alone doesn't make them a shop. */
+    public static final Set<String> ATTRACTIONS_WITH_SHOPS = Set.of(
+            "museum", "history_museum", "art_museum", "art_gallery", "performing_arts_theater",
+            "concert_hall", "live_music_venue", "auditorium", "amphitheatre", "opera_house", "philharmonic_hall",
+            "historical_landmark", "cultural_landmark", "historical_place", "monument", "castle",
+            "national_park", "state_park", "botanical_garden", "zoo", "aquarium", "wildlife_park",
+            "amusement_park", "observation_deck", "stadium", "tourist_attraction");
+
     public static final List<String> MOST_RELEVANT_TYPES = List.of(
             // Most specific natural/outdoor types first
             "national_park", "state_park", "wildlife_refuge", "wildlife_park",
@@ -84,7 +92,7 @@ public class MeandrConstants {
             
     );
     
-    public static final String FIELD_MASK_FIELDS = "places.id,places.displayName,places.formattedAddress,places.types,"
+    public static final String FIELD_MASK_FIELDS = "places.id,places.displayName,places.formattedAddress,places.types,places.primaryType,"
                 + "places.location,places.rating,places.userRatingCount,places.regularOpeningHours,"
             + "places.utcOffsetMinutes,places.evChargeOptions,places.photos,places.nationalPhoneNumber,places.internationalPhoneNumber";
     
